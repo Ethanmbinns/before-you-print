@@ -16,7 +16,10 @@ for(const s of sites){
   if(!check){
     fs.mkdirSync(path.join(dir,'bridge'),{recursive:true});fs.cpSync(path.join(vendor,'runtime'),path.join(dir,'runtime'),{recursive:true});
     for(const f of ['fit.js','icon.svg','style.css','assistant.js'])copy(f);
-    if(w)for(const f of ['app.js','art.js','proof.js','studio.js','citrus-woodcut.webp'])copy(f);else{copy('peer.js');copy(s.kind+'.json','catalogue.json')}
+    if(w){
+      for(const f of ['app.js','art.js','proof.js','studio.js','citrus-woodcut.webp','live-studio.js'])copy(f);
+      fs.mkdirSync(path.join(dir,'api'),{recursive:true});copy('openai-studio.mjs','api/studio.mjs');
+    }else{copy('peer.js');copy(s.kind+'.json','catalogue.json')}
     copy(w?'work-actions.js':'peer-actions.js','site-actions.js');
     write('bridge/bridge-actions.js',w?'export {registerPublic as registerActions} from "../site-actions.js";':'export {registerActions} from "../site-actions.js";');
     write('index.html',w?workbench():peer(s,cfg));write('config.json',cfg);

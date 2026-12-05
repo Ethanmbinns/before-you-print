@@ -3,14 +3,15 @@ import {assess,alternatives,validEdition,checkCatalogue} from './fit.js';
 import {labelCanvas,drawBottle} from './art.js';
 import {makeProof} from './proof.js';
 import {originalDesign,typeset,illustrationReady} from './studio.js';
+import {connectLiveStudio} from './live-studio.js';
 import config from './config.json' with {type:'json'};
 const $=id=>document.getElementById(id);
 const manifestEngine=new Engine({originUrl:new URL('./',import.meta.url).href.replace(/\/$/,'')});
 let topReady,approved=false, sources=null, selected=null, result=null,variant=null, img=null, art=labelCanvas(),busy=false, uploadSequence=0;
 const requestedEdition=new URL(location.href).searchParams.get('edition')||'';
-let design={...originalDesign};
+let design={...originalDesign},generatedIllustration=null;
 function artworkBounds(){const a=selectedArt();return a.width>=1&&a.width<=250&&a.height>=1&&a.height<=250?a:{width:110,height:52}}
-function readDraft(){return {brand:$('brand').value.trim(),product:$('product').value.trim(),descriptor:$('descriptor').value.trim(),style:$('direction').value}}
+function readDraft(){return {brand:$('brand').value.trim(),product:$('product').value.trim(),descriptor:$('descriptor').value.trim(),style:$('direction').value,image:generatedIllustration}}
 function renderDesign(d){const a=artworkBounds();return typeset(d,a.width,a.height)}
 function updateFlat(){const preview=renderDesign(readDraft()),c=$('flat');c.width=preview.width;c.height=preview.height;c.getContext('2d').drawImage(preview,0,0)}
 $('design').onclick=()=>{for(const k of ['brand','product','descriptor'])$(k).value=design[k];$('direction').value=design.style;updateFlat();$('designer').showModal()};
@@ -108,4 +109,12 @@ $('upload').onchange=async e=>{
 };
 for(const a of document.querySelectorAll('[data-open]'))a.onclick=()=>{$('assistant').open=true};
 new ResizeObserver(redraw).observe($('bottle'));sourceInfo();redraw();$('inspect').disabled=false;
+connectLiveStudio({artwork:()=>img?art:renderDesign(readDraft()),options:()=>{
+  if(!result||busy)return [];
+  const opts=[];
+  if(result.state==='pass')opts.push({id:'retain',label:'Keep the verified bottle and cut'});
+  if(variant)opts.push({id:'bottle',label:'Keep the artwork and change to '+variant.name});
+  if($('refit'))opts.push({id:'cut',label:$('refit').textContent});
+  return opts.length?opts:[{id:'manual',label:'Obtain a physical sample or verified measurements'}];
+},apply:im=>{generatedIllustration=im;const select=$('direction');if(!select.querySelector('option[value="generated"]'))select.add(new Option('New AI illustration','generated'));select.value='generated';updateFlat()}});
 

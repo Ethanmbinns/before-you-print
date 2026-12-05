@@ -21,7 +21,7 @@ Requires Node 22.12 or newer. Run these commands from this folder.
 
 ```sh
 node tools/build.mjs --local
-node --test tests/fit.test.mjs
+node --test "tests/*.test.mjs"
 ```
 
 Run each server in a separate terminal and open http://localhost:8760.
@@ -38,7 +38,15 @@ node vendor/scripts/serve_site.mjs dist-local/print --host 127.0.0.1 --port 8762
 
 The optional WordPress plugin publishes editable records, revision identifiers and the bottle agent at `/before-you-print/`. Run `node tools/plugin.mjs` after building and zip the `supplier-plugin/before-you-print` directory. Install via Plugins → Add Plugin → Upload Plugin. Use PHP 8.1+ and pretty permalinks. Edit records in Settings → Bottle catalogue. Agents can call the published network as `https://your-site.example/before-you-print/bottle_profiles`. To wire it into a copy of the workbench, use its full publication base for the bottle site and allow the origin in the workbench manifest. Keep the rectangular-cut checks when extending the catalogue.
 
-## Attribution
+## Extensions and attribution
+
+### Optional private OpenAI studio
+
+The workbench includes a server-side adapter at `/api/studio`. It remains disabled until the host configures both a private `OPENAI_API_KEY` and a `BYP_STUDIO_CODE` of at least 16 characters. Give the access code only to the studio owner. Visitors can use the free label studio and fit check independently. With both settings active, the designer exposes two explicit actions. Illustration uses the Images API for one low-quality draft from the brief. Visual review sends a small JPEG and eligible fit options to the Responses API with structured output and storage disabled. A qualitative recommendation cannot change the measured verdict. Never commit either secret.
+
+The illustration bundled with this entry was created using the built-in OpenAI image generation tool. The per-request studio adapter was tested with substitute API responses. Availability depends on provider credentials and project model access.
+
+### Software and artwork
 
 This challenge entry was developed with AI assistance. Original code and demo artwork are distributed under Apache-2.0 except the WordPress PHP integration, which is GPL-2.0-or-later. The browser runtime and validation tools retain their upstream Apache notices. See LICENSE and NOTICE.
 
