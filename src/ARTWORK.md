@@ -1,6 +1,6 @@
 # Citrus woodcut
 
-The botanical illustration was created using the built-in OpenAI image generation tool. Its compressed WebP version is bundled with the public workbench. Typography and layout are supplied by the browser. The app does not call the paid Images API.
+The botanical illustration was created using the built-in OpenAI image generation tool. Its compressed WebP version is bundled with the public workbench. Typography and layout are supplied by the browser. The public sample uses the bundled image. Explicit generation actions on a privately configured host use the Images API.
 
 ## Generation prompt
 

@@ -1,0 +1,21 @@
+.stage-modes,.turn-caption,.turn-playback,.print-art-row,.sheet-actions,.placement-actions{display:flex;align-items:center;gap:10px}
+.stage-modes button{padding:4px 9px;color:#e0f2d5;background:transparent;border-color:#789582;font-size:12px}
+.scene-slot{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 79%,#b4ae96 0%,#dedbc9 19%,#eeeada 48%,#d6d4bd 100%)}
+.scene-slot canvas,#turn-photo{width:100%;height:100%;display:block}
+.turn-workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);border:1px solid var(--line);align-items:start;background:white}
+.turn-stage{position:sticky;top:0;min-width:0;background:#eeecdf}
+.turn-caption,.turn-playback{justify-content:space-between;padding:13px 20px;background:#19392f;color:#f1f3dd}
+.turn-caption span,.turn-playback output{font:12px Consolas,monospace}.turn-caption span{color:#d8f695}
+.turn-surface{height:clamp(330px,38vw,510px);position:relative;overflow:hidden;display:grid;place-items:center;touch-action:pan-y;cursor:grab;background:#e4e0d3}
+.turn-surface:active{cursor:grabbing}.turn-playback input{flex:1;min-width:20px;accent-color:#d8f695}.turn-playback output{text-align:right;min-width:54px}.turn-playback button{color:inherit;border-color:#7c998b;background:none;padding:4px 11px}
+.turn-tools{padding:20px;display:grid;gap:14px}.turn-tools h2{margin:14px 0 8px}.turn-tools p,.product-credit{font-size:13px;color:var(--muted);line-height:1.45;margin:9px 0}.turn-tools small{display:block;font-size:12px;color:var(--muted)}
+.turn-tabs{display:flex;border-bottom:1px solid var(--line)}.turn-tabs button{border:0;border-bottom:3px solid transparent;background:none;border-radius:0;flex:1}.turn-tabs [aria-pressed=true]{border-color:#466533;background:#eef2e4}
+.product-choices{display:grid;grid-template-columns:1fr 1fr;gap:7px}.product-choices button{display:grid;text-align:left;padding:9px;border-color:#bdc8ba}.product-choices [aria-pressed=true],#spin-choices [aria-pressed=true]{border-color:#466533;background:#ecf1df}
+.turn-tools label:not(.file-button){display:block;font-size:13px}.turn-tools label input,.turn-tools label select{display:block;width:100%;accent-color:#436b41}.turn-tools input[type=password],.turn-tools input:not([type]){padding:6px;border:1px solid #a5b2a7}
+#shirt-placement{display:grid;grid-template-columns:1fr 1fr;gap:10px 15px;margin:16px 0 5px}#shirt-placement button{grid-column:1/-1}#shirt-placement input{margin:8px 0 0}
+.file-button,.turn-tools button{display:inline-block;padding:7px 10px;border:1px solid #839788;border-radius:3px;background:#fff;font:600 13px/1.4 'Segoe UI',Arial,sans-serif;cursor:pointer}
+.turn-tools:has(.file:focus-visible) label.file-button{outline:2px solid #bc663b}.turn-tools details,#print-tools,.placement-actions{border-top:1px solid var(--line);padding-top:12px;margin-top:13px}.turn-tools summary{cursor:pointer;font-weight:650;font-size:14px}
+.sheet-actions,.placement-actions{flex-wrap:wrap}.print-art-row{margin:7px 0}.print-art-row img{width:52px;height:43px;object-fit:contain;background:#f2f1e8}.print-art-row strong{font-size:14px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#turn-status:empty{display:none}
+#photo-mat{position:relative;overflow:hidden;touch-action:pan-y}#photo-ink{position:absolute;left:0;top:0;width:100px;height:100px;max-width:none;transform-origin:0 0;pointer-events:none}#photo-pins{position:absolute;inset:0;pointer-events:none}
+.placement-pin{position:absolute;transform:translate(-50%,-50%);width:21px;height:21px;padding:0;background:#edff9e;border:2px solid #223d2b;box-shadow:0 0 0 2px white;border-radius:50%;pointer-events:auto;touch-action:none;cursor:move}.product-credit{margin-top:14px}#pin-help{color:#415735}
+@media(max-width:700px){header{flex-wrap:wrap}.turn-workspace{grid-template-columns:1fr}.turn-stage{position:relative}.turn-surface{height:330px}.turn-tools{padding:15px}.turn-caption,.turn-playback{padding:10px 14px}.stagehead{flex-wrap:wrap}.turn-tabs button{min-height:40px}.stage-modes span{font-size:10px}}

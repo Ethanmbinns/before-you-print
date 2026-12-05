@@ -17,8 +17,13 @@ for(const s of sites){
     fs.mkdirSync(path.join(dir,'bridge'),{recursive:true});fs.cpSync(path.join(vendor,'runtime'),path.join(dir,'runtime'),{recursive:true});
     for(const f of ['fit.js','icon.svg','style.css','assistant.js'])copy(f);
     if(w){
-      for(const f of ['app.js','art.js','proof.js','studio.js','citrus-woodcut.webp','live-studio.js'])copy(f);
-      fs.mkdirSync(path.join(dir,'api'),{recursive:true});copy('openai-studio.mjs','api/studio.mjs');
+      for(const f of ['app.js','art.js','proof.js','studio.js','citrus-woodcut.webp','live-studio.js','turntable.js','placement.js','spin-format.js','turntable.css'])copy(f);
+      fs.cpSync(path.join(src,'products'),path.join(dir,'products'),{recursive:true});
+      const {build}=await import('esbuild');
+      await build({entryPoints:[path.join(src,'product-scene.js')],outfile:path.join(dir,'product-renderer.js'),bundle:true,minify:true,format:'esm',legalComments:'eof',target:'es2022'});
+      fs.copyFileSync(path.join(root,'node_modules/three/LICENSE'),path.join(dir,'products/Three-LICENSE.txt'));
+      fs.mkdirSync(path.join(dir,'api'),{recursive:true});
+      write('api/studio.mjs',fs.readFileSync(path.join(src,'openai-studio.mjs'),'utf8').replace("from './spin-format.js'","from '../spin-format.js'"));
     }else{copy('peer.js');copy(s.kind+'.json','catalogue.json')}
     copy(w?'work-actions.js':'peer-actions.js','site-actions.js');
     write('bridge/bridge-actions.js',w?'export {registerPublic as registerActions} from "../site-actions.js";':'export {registerActions} from "../site-actions.js";');

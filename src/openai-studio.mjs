@@ -1,4 +1,5 @@
 import {timingSafeEqual,createHash} from 'node:crypto';
+import {spinPrompt} from './spin-format.js';
 
 const limit=950000;
 function sameSecret(left,right){
@@ -20,6 +21,24 @@ export function studioHandler(env=process.env,fetcher=fetch){
     let body;
     try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;if(!body||JSON.stringify(body).length>limit)return res.status(413).json({error:'Request is too large.'})}
     catch{return res.status(400).json({error:'Invalid request.'})}
+    if(body.operation==='turntable'||body.operation==='print-art'){
+      const spin=body.operation==='turntable';
+      const params=spin?{model:'gpt-image-2',size:'2400x1440',quality:'medium',prompt:spinPrompt}:{model:'gpt-image-2.5-flare',size:'1024x1024',quality:'medium',background:'transparent'};
+      if(spin){
+        if(!Array.isArray(body.references)||body.references.length<1||body.references.length>4||!body.references.every(x=>typeof x==='string'&&x.length<=230000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(x)))return res.status(400).json({error:'Choose one to four JPEG references.'});
+        params.images=body.references.map(image_url=>({image_url}));
+      }else{
+        const brief=clean(body.brief,400);if(!brief)return res.status(400).json({error:'Describe the print design in up to 400 characters.'});
+        params.prompt='Create a standalone printable graphic on transparent background. Entire motif in frame with clear edges. No garment, product mock-up, shadows or background. Design brief: '+brief;
+      }
+      try{
+        const upstream=await fetcher('https://api.openai.com/v1/images/'+(spin?'edits':'generations'),{method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({...params,output_format:'webp',output_compression:85,n:1}),signal:AbortSignal.timeout(170000)});
+        if(!upstream.ok)return res.status(502).json({error:upstream.status===429?'The OpenAI project reached a provider limit.':'OpenAI could not generate this image.'});
+        const data=await upstream.json(),b64=data.data?.[0]?.b64_json;
+        if(typeof b64!=='string'||!b64.length||b64.length>4200000)throw Error();
+        return res.status(200).json({art:'data:image/webp;base64,'+b64});
+      }catch{return res.status(502).json({error:'Generation did not finish. Your current artwork and photos are still available.'})}
+    }
     const brief=clean(body.brief,700);
     if(!brief)return res.status(400).json({error:'Describe the design in 1–700 characters.'});
     const image=body.operation==='illustrate';

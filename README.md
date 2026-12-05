@@ -4,6 +4,12 @@ A browser workbench for checking whether a rectangular label fits a cylindrical 
 
 [Open the workbench](https://before-you-print-lab.vercel.app/) · [Bottle supplier](https://byp-bottle-catalogue.vercel.app/) · [Printer](https://byp-print-catalogue.vercel.app/)
 
+[Open the product turntable](https://before-you-print-lab.vercel.app/#product-studio) to place a design on the front or back of a 3D T-shirt, change the fabric, adjust the print and export a transparent PNG mockup. Use the current label, the original Tide Club graphic or an uploaded design. Two CC0 reference models and a procedural bottle complete the library. The bottle uses the editable label from the workbench.
+
+In **Photo spin**, load up to fifteen clockwise product photos or try the generated camera example. **Place design on this view** maps original artwork to four editable corners using a projective transform. Each photographed view has an independent placement. Print placement on a curved or folded surface in a photo is an approximation. The T-shirt uses its actual mesh for shading and occlusion. Neither viewer supplies physical measurements for the label checker.
+
+The public studio lets visitors copy a generation prompt and import a 5 × 3 sheet or a transparent print design produced with their own image generator. With private studio credentials configured, it can send up to four downscaled photos in a single Images API edit to generate fifteen views at 24-degree intervals, or generate a transparent graphic from a brief. Local uploads and placement alone make no external image request.
+
 ## Try a proof
 
 1. Check label fit and approve the two named catalogue reads. Rotate the bottle to inspect the upper edge.
@@ -20,6 +26,7 @@ The two catalogues are fictional. A positive result covers nominal straight-wall
 Requires Node 22.12 or newer. Run these commands from this folder.
 
 ```sh
+pnpm install --frozen-lockfile
 node tools/build.mjs --local
 node --test "tests/*.test.mjs"
 ```

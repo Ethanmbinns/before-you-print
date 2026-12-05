@@ -4,12 +4,14 @@ import {labelCanvas,drawBottle} from './art.js';
 import {makeProof} from './proof.js';
 import {originalDesign,typeset,illustrationReady} from './studio.js';
 import {connectLiveStudio} from './live-studio.js';
+import {connectTurntable} from './turntable.js';
 import config from './config.json' with {type:'json'};
 const $=id=>document.getElementById(id);
 const manifestEngine=new Engine({originUrl:new URL('./',import.meta.url).href.replace(/\/$/,'')});
 let topReady,approved=false, sources=null, selected=null, result=null,variant=null, img=null, art=labelCanvas(),busy=false, uploadSequence=0;
 const requestedEdition=new URL(location.href).searchParams.get('edition')||'';
 let design={...originalDesign},generatedIllustration=null;
+let turntable;
 function artworkBounds(){const a=selectedArt();return a.width>=1&&a.width<=250&&a.height>=1&&a.height<=250?a:{width:110,height:52}}
 function readDraft(){return {brand:$('brand').value.trim(),product:$('product').value.trim(),descriptor:$('descriptor').value.trim(),style:$('direction').value,image:generatedIllustration}}
 function renderDesign(d){const a=artworkBounds();return typeset(d,a.width,a.height)}
@@ -19,7 +21,7 @@ $('layout-form').oninput=updateFlat;$('discard').onclick=()=>$('designer').close
 $('layout-form').onsubmit=e=>{e.preventDefault();const draft=readDraft();if(!draft.product||!draft.brand||!draft.descriptor)return;design=draft;uploadSequence++;img?.close();img=null;art=renderDesign(design);$('artname').textContent=design.product;$('artinfo').textContent='Editable label · '+(design.style==='generated'?'new AI illustration':design.style==='woodcut'?'botanical woodcut':'citrus linework');$('designer').close();redraw();showReport()};
 illustrationReady.then(()=>{if(!img){art=renderDesign(design);redraw()}}).catch(()=>{$('artinfo').textContent='Editable citrus linework'});
 function selectedArt(){return {width:$('artW').valueAsNumber,height:$('artH').valueAsNumber}}
-function redraw(){drawBottle($('bottle'),art,selected?.b,selected?.d,result,Number($('turn').value));const g=$('thumb').getContext('2d');g.clearRect(0,0,165,78);g.drawImage(art,0,0,165,78)}
+function redraw(){drawBottle($('bottle'),art,selected?.b,selected?.d,result,Number($('turn').value));turntable?.redraw();const g=$('thumb').getContext('2d');g.clearRect(0,0,165,78);g.drawImage(art,0,0,165,78)}
 function fmt(n){return String(Number(n.toFixed(2)))}
 function sourceInfo(){
   $('sources').replaceChildren();
@@ -82,6 +84,7 @@ async function read(kind) {
   return checkCatalogue(receipt.result,kind);
 }
 async function inspect(){
+  turntable?.drawing();
   if(busy)return;busy=true;$('inspect').disabled=true;$('status').textContent='Reading both supplier networks…';$('result').hidden=true;
   sources=null;selected=null;result=null;$('evidenceStatus').textContent='Checking sources';sourceInfo();redraw();
   try{
@@ -109,6 +112,7 @@ $('upload').onchange=async e=>{
 };
 for(const a of document.querySelectorAll('[data-open]'))a.onclick=()=>{$('assistant').open=true};
 new ResizeObserver(redraw).observe($('bottle'));sourceInfo();redraw();$('inspect').disabled=false;
+turntable=connectTurntable(()=>({art,bottle:selected?.b,cut:selected?.d}));
 connectLiveStudio({artwork:()=>img?art:renderDesign(readDraft()),options:()=>{
   if(!result||busy)return [];
   const opts=[];

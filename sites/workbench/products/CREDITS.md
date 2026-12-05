@@ -1,0 +1,12 @@
+# Product studio assets
+
+| Asset | Origin and terms |
+|---|---|
+| Steel flask | [Water Bottle by Microsoft, CC0](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/WaterBottle). Embedded images resized and recompressed for the web. |
+| Cut avocado | [Avocado by Microsoft, CC0](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Avocado). Embedded images resized and recompressed for the web. |
+| Classic T-shirt | MakeHuman system asset male_casualsuit04, fitted and shipped by CharacterCreator. [Asset and CC0 notice](https://github.com/kblood/CharacterCreator/blob/master/LICENSE-NOTES.md#shipped-makehuman-assets). Original binary from output/clothing_tshirt.glb. Shown in its resting pose with a custom print shader. |
+| Studio 100 | Procedural illustrative model developed for this workbench. Its editable label uses the current workbench artwork. |
+| Field camera | Original OpenAI-generated five-by-three camera rotation sheet. The fifteen views illustrate inferred angles. |
+| Tide Club | Original transparent OpenAI-generated chest graphic with a wave, sun and wordmark. |
+
+Three.js is MIT licensed. Its full notice is included in the deployment.
