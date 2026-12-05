@@ -101,7 +101,7 @@ $('turn').oninput=()=>{$('angle').textContent=$('turn').value+'°';redraw()};
 $('upload').onchange=async e=>{
   const file=e.target.files?.[0],generation=++uploadSequence;if(!file)return;
   try{if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8*1024*1024)throw new Error('Choose a PNG, JPEG or WebP image under 8 MB.');
-    const next=await createImageBitmap(file);if(generation!==uploadSequence){next.close();return}
+    const next=await createImageBitmap(file).catch(()=>{throw new Error('This image could not be decoded. Choose another PNG, JPEG or WebP.')});if(generation!==uploadSequence){next.close();return}
     if(next.width*next.height>32000000){next.close();throw new Error('Please use an image under 32 megapixels.')}
     const drawing=labelCanvas(next);img?.close();img=next;art=drawing;$('artname').textContent=file.name;$('artinfo').textContent=img.width+' × '+img.height+' px · enter the trim dimensions';redraw();showReport();
   }catch(err){if(generation===uploadSequence)$('status').textContent=err.message}
