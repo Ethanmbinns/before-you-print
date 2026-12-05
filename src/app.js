@@ -46,7 +46,7 @@ function showReport(){
 function download(){
   if(result?.state!=='pass'||busy)return;
   const file=makeProof(art,selected.d,selected.b,[sources.bottle.revision,sources.print.revision]);const url=URL.createObjectURL(file),a=document.createElement('a');
-  a.href=url;a.download='Before-You-Print-'+selected.b.id+'-1to1.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);
+  a.href=url;a.download='Before-You-Print-'+selected.b.id+'-1to1.pdf';a.click();$('status').textContent='A4 proof prepared. Print at 100% and check the 50 mm scale bar.';setTimeout(()=>URL.revokeObjectURL(url),20000);
 }
 globalThis.currentFit=()=>sources&&result?{...result, bottle:selected.b,cut:selected.d,artwork:selectedArt(),revisions:[sources.bottle.revision,sources.print.revision]}:{state:'unchecked'};
 function fillSelect(id,items,describe){
