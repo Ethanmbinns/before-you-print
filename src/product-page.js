@@ -22,19 +22,19 @@ export const productPage=`
     <div class="editor-head"><h1 id="turn-subject">Product studio</h1><a href="#workbench">Check label fit ↗</a></div>
     <div class="turn-workspace"><section class="turn-stage" aria-label="Product preview">
       <div class="stage-bar"><span id="turn-origin">Product preview</span><span class="drag-hint">Drag to rotate</span><span id="frame-state" hidden></span></div>
-      <div id="turn-surface" class="turn-surface"><div class="scene-slot" id="turn-model"></div><div id="photo-mat" hidden><canvas id="turn-photo" role="img" aria-label="Current product view"></canvas><img id="photo-ink" alt="" hidden><div id="photo-pins"></div></div></div>
+      <div id="turn-surface" class="turn-surface"><div id="photo-mat" hidden><canvas id="turn-photo" role="img" aria-label="Current product view"></canvas><img id="photo-ink" alt="" hidden><div id="photo-pins"></div></div></div>
       <div class="turn-playback"><button id="spin-play" aria-pressed="false">Play</button><label class="sr-only" for="spin-angle">Rotate product</label><input id="spin-angle" type="range" min="0" max="359" value="0"><output id="spin-position">0°</output></div>
     </section><aside class="turn-tools" aria-label="Product controls">
       <section id="print-tools"><h2>Artwork</h2><div class="print-art-row"><img id="ink-thumb" src="products/tide-club.webp" alt=""><div><strong id="ink-name">Tide Club</strong><small id="ink-sub">Sample artwork</small></div></div>
       <div class="sheet-actions"><label class="file-button" for="ink-upload">Upload design</label><input class="file" id="ink-upload" type="file" accept="image/png,image/jpeg,image/webp"><button id="use-label">Use workbench label</button></div>
       <details><summary>Create new artwork</summary><label>Design brief<input id="ink-brief" maxlength="400" placeholder="e.g. a two-colour coastal badge"></label><div id="ink-live" hidden><label>Private studio code<input type="password" id="ink-code" autocomplete="off"></label><button id="generate-ink">Generate print artwork</button></div><p>Copy the brief into your image tool, then upload the finished design.</p><button id="copy-ink-brief">Copy print prompt</button><textarea id="ink-prompt-fallback" readonly hidden></textarea></details></section>
-      <section id="placement-tools"><h2>Placement</h2><div id="model-tools">
+      <section id="placement-tools"><h2>Placement</h2><div id="library-placement" hidden>
         <div class="field-pair"><label>Print side<select id="shirt-side"><option value="front">Front</option><option value="back">Back</option></select></label>
         <label id="fabric-field">Fabric colour<select id="shirt-colour"><option value="#e6dac3">Natural cotton</option><option value="#29312d">Graphite</option><option value="#899a85">Sage</option></select></label></div>
-        <label class="slider-field">Size<input id="shirt-scale" type="range" min="35" max="124" value="84"></label>
+        <label class="slider-field">Size<input id="shirt-scale" type="range" min="25" max="100" value="84"></label>
         <label class="slider-field">Horizontal<input id="shirt-x" type="range" min="-48" max="48" value="0"></label>
-        <label class="slider-field">Vertical<input id="shirt-y" type="range" min="-60" max="60" value="23"></label></div>
-      <div id="photo-tools" hidden><div class="sheet-actions"><button id="pin-design">Place artwork</button><button id="clear-pins" hidden>Remove placement</button></div>
+        <label class="slider-field">Vertical<input id="shirt-y" type="range" min="-50" max="50" value="0"></label></div>
+      <div id="photo-tools"><div class="sheet-actions"><button id="adjust-view" hidden>Adjust this view</button><button id="pin-design">Place artwork</button><button id="clear-pins" hidden>Remove placement</button></div>
         <label id="ink-finish" hidden>Finish<select id="photo-finish"><option value="normal">Solid label</option><option value="multiply">Fabric ink</option></select></label><p id="pin-help" hidden>Drag the four corners onto the print area. Use the arrow keys for small adjustments.</p>
         <div id="spin-choices" hidden><button id="show-originals">Original photos</button><button id="show-generated">Generated views</button></div><p id="alignment-summary" hidden></p></div></section>
       <section id="generation-tools" hidden><h2>Photo spin</h2><details id="ai-spin-tools"><summary>Generate 15 views</summary>

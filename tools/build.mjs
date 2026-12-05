@@ -21,7 +21,7 @@ for(const s of sites){
     fs.copyFileSync(path.join(font,'files/dm-sans-latin-wght-normal.woff2'),path.join(dir,'fonts/dm-sans.woff2'));
     fs.copyFileSync(path.join(font,'LICENSE'),path.join(dir,'fonts/LICENSE.txt'));
     if(w){
-      for(const f of ['app.js','art.js','proof.js','studio.js','citrus-woodcut.webp','live-studio.js','turntable.js','placement.js','spin-format.js','turntable.css','product-library.js','library-ui.js','photo-shelf.js'])copy(f);
+      for(const f of ['app.js','art.js','proof.js','studio.js','citrus-woodcut.webp','live-studio.js','turntable.js','placement.js','spin-format.js','turntable.css','product-library.js','photo-profiles.js','library-placement.js','library-ui.js','photo-shelf.js'])copy(f);
       fs.cpSync(path.join(src,'products'),path.join(dir,'products'),{recursive:true});
       const {build}=await import('esbuild');
       await build({entryPoints:[path.join(src,'spin-output.js')],outfile:path.join(dir,'spin-output.js'),bundle:true,minify:true,format:'esm',legalComments:'eof',target:'es2022'});

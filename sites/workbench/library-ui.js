@@ -38,7 +38,7 @@ export function connectWalkthrough(){
   const steps=[
     ['Choose a product','Browse the library or use Add product photos for an item of your own. We’ll use the canvas tote for this walkthrough.','#product-grid','#product-studio'],
     ['Add your artwork','The sample design is ready to try. Upload your own image or use the label from the fit workbench.','#print-tools','#studio/tote'],
-    ['Check the placement','Adjust the print size or position. Drag the product or use the rotation slider to check the other side. On photos, drag the four corners of the artwork.','#placement-tools','#studio/tote'],
+    ['Check the placement','Choose the print side and size. Drag the product to rotate through its photos. Select Adjust this view to fine-tune the four corners on a single photo.','#placement-tools','#studio/tote'],
     ['Export the mockup','Download the current view, the complete contact sheet or all fifteen PNGs. Library products are ready to export immediately.','#export-tools','#studio/tote'],
     ['Try your own photos','Give the product a name and add numbered photos with the front first. In its editor, position your artwork on the front photo, then choose Generate 15 aligned views. Your saved item appears in My products.','[data-add-photos]','#product-studio'],
     ['Check a bottle label','For measured packaging, choose a bottle and printer’s cut, then check label fit. You control when the app reads each supplier’s catalogue.','#inspect','#workbench']
