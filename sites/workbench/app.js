@@ -2,11 +2,21 @@ import {Engine} from './runtime/engine.js';
 import {assess,alternatives,validEdition,checkCatalogue} from './fit.js';
 import {labelCanvas,drawBottle} from './art.js';
 import {makeProof} from './proof.js';
+import {originalDesign,typeset,illustrationReady} from './studio.js';
 import config from './config.json' with {type:'json'};
 const $=id=>document.getElementById(id);
 const manifestEngine=new Engine({originUrl:new URL('./',import.meta.url).href.replace(/\/$/,'')});
 let topReady,approved=false, sources=null, selected=null, result=null,variant=null, img=null, art=labelCanvas(),busy=false, uploadSequence=0;
 const requestedEdition=new URL(location.href).searchParams.get('edition')||'';
+let design={...originalDesign};
+function artworkBounds(){const a=selectedArt();return a.width>=1&&a.width<=250&&a.height>=1&&a.height<=250?a:{width:110,height:52}}
+function readDraft(){return {brand:$('brand').value.trim(),product:$('product').value.trim(),descriptor:$('descriptor').value.trim(),style:$('direction').value}}
+function renderDesign(d){const a=artworkBounds();return typeset(d,a.width,a.height)}
+function updateFlat(){const preview=renderDesign(readDraft()),c=$('flat');c.width=preview.width;c.height=preview.height;c.getContext('2d').drawImage(preview,0,0)}
+$('design').onclick=()=>{for(const k of ['brand','product','descriptor'])$(k).value=design[k];$('direction').value=design.style;updateFlat();$('designer').showModal()};
+$('layout-form').oninput=updateFlat;$('discard').onclick=()=>$('designer').close();
+$('layout-form').onsubmit=e=>{e.preventDefault();const draft=readDraft();if(!draft.product||!draft.brand||!draft.descriptor)return;design=draft;uploadSequence++;img?.close();img=null;art=renderDesign(design);$('artname').textContent=design.product;$('artinfo').textContent='Editable label · '+(design.style==='woodcut'?'botanical woodcut':'citrus linework');$('designer').close();redraw();showReport()};
+illustrationReady.then(()=>{if(!img){art=renderDesign(design);redraw()}}).catch(()=>{$('artinfo').textContent='Editable citrus linework'});
 function selectedArt(){return {width:$('artW').valueAsNumber,height:$('artH').valueAsNumber}}
 function redraw(){drawBottle($('bottle'),art,selected?.b,selected?.d,result,Number($('turn').value));const g=$('thumb').getContext('2d');g.clearRect(0,0,165,78);g.drawImage(art,0,0,165,78)}
 function fmt(n){return String(Number(n.toFixed(2)))}
@@ -41,6 +51,11 @@ function showReport(){
   $('resultTitle').textContent=title;$('resultText').textContent=body;
   $('resultActions').replaceChildren();variant=!pass&&!unknown&&!result.ratioMismatch?alternatives(sources.bottle.items,d,a,b.id)[0]:null;
   if(variant || pass){const action=document.createElement('button');action.id=pass?'download':'fix';action.textContent=pass?'Download 1:1 proof ↓':'Use '+variant.name+' →';action.onclick=pass?download:()=>{$('bottles').value=variant.id;showReport();$('resultTitle').focus?.()};$('resultActions').append(action)}
+  if(!pass&&!unknown&&!img){
+    const candidates=sources.print.items.filter(c=>c.id!==d.id&&assess(b,c,c).state==='pass').sort((l,r)=>Math.abs(l.width*l.height-a.width*a.height)-Math.abs(r.width*r.height-a.width*a.height));
+    if(candidates.length){const cut=candidates[0],button=document.createElement('button');button.id='refit';button.textContent='Keep bottle · refit to '+cut.width+' × '+cut.height+' mm';
+      button.onclick=()=>{$('dies').value=cut.id;$('artW').value=cut.width;$('artH').value=cut.height;art=renderDesign(design);showReport()};$('resultActions').append(button)}
+  }
   $('viewLabel').textContent=unknown?'Profile unverified':'Base-aligned cut';$('evidenceStatus').textContent='2 publisher responses';sourceInfo();redraw();
 }
 function download(){
@@ -81,7 +96,7 @@ $('inspect').onclick=()=>{if(approved){inspect();return}$('consent').showModal()
 $('cancel').onclick=()=>$('consent').close();$('allow').onclick=()=>{approved=true;$('consent').close();inspect()};
 for(const kind of ['bottle','print']){const li=document.createElement('li');li.textContent=config[kind];$('hosts').append(li)}
 for(const id of ['bottles','dies'])$(id).onchange=showReport;
-for(const id of ['artW','artH'])$(id).oninput=showReport;
+for(const id of ['artW','artH'])$(id).oninput=()=>{if(!img){art=renderDesign(design);redraw()}showReport()};
 $('turn').oninput=()=>{$('angle').textContent=$('turn').value+'°';redraw()};
 $('upload').onchange=async e=>{
   const file=e.target.files?.[0],generation=++uploadSequence;if(!file)return;
