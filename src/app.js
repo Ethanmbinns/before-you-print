@@ -92,5 +92,5 @@ $('upload').onchange=async e=>{
   }catch(err){if(generation===uploadSequence)$('status').textContent=err.message}
 };
 for(const a of document.querySelectorAll('[data-open]'))a.onclick=()=>{$('assistant').open=true};
-new ResizeObserver(redraw).observe($('bottle'));sourceInfo();redraw();
+new ResizeObserver(redraw).observe($('bottle'));sourceInfo();redraw();$('inspect').disabled=false;
 

@@ -10,7 +10,7 @@ export const workbench=()=>head('Before You Print — Label fit workbench')+`
 <div class="arthead"><h3>Trimmed artwork</h3><label class="upload" for="upload">Load image ↗</label><input id="upload" class="file" type="file" accept="image/png,image/jpeg,image/webp"></div>
 <div class="artrow"><canvas id="thumb" width="165" height="78" role="img" aria-label="Artwork thumbnail"></canvas><div><strong id="artname">Citrus Rind</strong><small id="artinfo">Sample artwork · PNG/JPG/WebP accepted</small></div></div>
 <div class="dims"><label>Width <span>mm</span><input id="artW" type="number" step="0.1" min="1" max="250" value="110"></label><label>Height <span>mm</span><input id="artH" type="number" step="0.1" min="1" max="250" value="52"></label></div>
-<button class="primary" id="inspect">Check label fit <span>↗</span></button><p class="muted" id="status" role="status">Reads two demo suppliers with your permission.</p></section></div>
+<button class="primary" id="inspect" disabled>Check label fit <span>↗</span></button><p class="muted" id="status" role="status">Reads two demo suppliers with your permission.</p></section></div>
 <section id="result" class="result" aria-live="polite" hidden><div><p class="eyebrow" id="resultk"></p><h2 id="resultTitle"></h2><p id="resultText"></p></div><div id="resultActions"></div></section>
 <section id="evidence"><div class="sectionhead"><h2>Measurement sources</h2><span id="evidenceStatus">Awaiting inspection</span></div><div id="sources" class="sources"></div><p class="publisher-link"><a href="https://github.com/Ethanmbinns/before-you-print/releases/download/v1.0.0/before-you-print-wordpress.zip">Publish your own bottle catalogue · WordPress plugin ↓</a></p></section>
 ${desk}</main>${footh}
