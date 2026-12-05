@@ -22,7 +22,7 @@ export const productPage=`
     <div class="editor-head"><h1 id="turn-subject">Product studio</h1><a href="#workbench">Check label fit ↗</a></div>
     <div class="turn-workspace"><section class="turn-stage" aria-label="Product preview">
       <div class="stage-bar"><span id="turn-origin">Product preview</span><span class="drag-hint">Drag to rotate</span><span id="frame-state" hidden></span></div>
-      <div id="turn-surface" class="turn-surface"><div id="photo-mat" hidden><canvas id="turn-photo" role="img" aria-label="Current product view"></canvas><img id="photo-ink" alt="" hidden><div id="photo-pins"></div></div></div>
+      <div id="turn-surface" class="turn-surface"><div id="photo-mat" hidden><canvas id="turn-photo" role="img" aria-label="Current product view"></canvas><canvas id="photo-ink" aria-hidden="true" hidden></canvas><div id="photo-pins"></div></div></div>
       <div class="turn-playback"><button id="spin-play" aria-pressed="false">Play</button><label class="sr-only" for="spin-angle">Rotate product</label><input id="spin-angle" type="range" min="0" max="359" value="0"><output id="spin-position">0°</output></div>
     </section><aside class="turn-tools" aria-label="Product controls">
       <section id="print-tools"><h2>Artwork</h2><div class="print-art-row"><img id="ink-thumb" src="products/tide-club.webp" alt=""><div><strong id="ink-name">Tide Club</strong><small id="ink-sub">Sample artwork</small></div></div>

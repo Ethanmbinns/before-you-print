@@ -1,10 +1,10 @@
 import {productById} from './product-library.js';
 import {photoProfiles} from './photo-profiles.js';
-import {libraryCorners} from './library-placement.js';
+import {libraryPlacement} from './library-placement.js';
 import {photoShelf} from './photo-shelf.js';
 import {connectLibrary,connectWalkthrough} from './library-ui.js';
 import {angles,tileBounds,spinPrompt} from './spin-format.js';
-import {cssProjection,validCorners,mappedImage} from './placement.js';
+import {cssProjection,validCorners,mappedImage,printTexture} from './placement.js';
 import {getFrame,markAnchor,exportSpin,orderedSheet} from './spin-output.js';
 const $=id=>document.getElementById(id);
 function asImage(url){const image=new Image();image.src=url;return image.decode().then(()=>image)}
@@ -47,11 +47,13 @@ export function connectTurntable(current){
   const readyInk=initialInk.then(i=>{if(!ink){ink=i;inkUrl=i.src}});
   const frameCount=()=>source==='originals'?originals.length:angles;
   const key=(index=frame)=>source==='library'?'library-'+$('shirt-side').value+'-'+index:source+'-'+index;
-  function cornersAt(index){
+  function placementAt(index){
     const k=key(index);
-    if(placements.has(k))return placements.get(k);
+    if(placements.has(k)){
+      const edit=placements.get(k);return Array.isArray(edit)?{corners:edit}:edit;
+    }
     if(source!=='library')return null;
-    return libraryCorners(photoProfiles[activeId],index,$('shirt-side').value,ink,{
+    return libraryPlacement(photoProfiles[activeId],index,$('shirt-side').value,ink,{
       scale:+$('shirt-scale').value,x:+$('shirt-x').value,y:+$('shirt-y').value
     });
   }
@@ -61,7 +63,16 @@ export function connectTurntable(current){
     $('spin-generate').disabled=generatedBusy||guestLimited||!placements.has('originals-0')||!originals.length;
     $('retry-alignment').hidden=!canRetry||!sheet||!originals.length||!placements.has('originals-0');$('retry-alignment').disabled=generatedBusy;
   }
-  function frameReport(){
+  function frameReport(visible){
+    if(source==='library'){
+      $('alignment-summary').hidden=true;
+      $('frame-state').hidden=!!visible||!ink;
+      if(!visible&&ink){
+        const side=$('shirt-side').value==='back'?'Back':'Front';
+        $('frame-state').textContent=placements.has(key())?'Artwork removed from this view.':side+' print is out of view.';
+      }
+      return;
+    }
     const show=source==='sheet'&&!!states;$('frame-state').hidden=!show;$('alignment-summary').hidden=!show;
     if(!show)return;
     const placed=states.filter(s=>s==='visible').length,hidden=states.filter(s=>s==='hidden').length;
@@ -74,28 +85,34 @@ export function connectTurntable(current){
     $('spin-angle').max=Math.max(0,count-1);$('spin-angle').disabled=count<2;
     $('spin-play').disabled=count<2;$('spin-angle').value=frame;$('spin-position').textContent=(frame+1)+' / '+count;
   }
+  let displayedTexture;
   function positionInk(){
-    const q=cornersAt(frame),mat=$('photo-mat'),overlay=$('photo-ink'),pins=$('photo-pins');
+    const print=placementAt(frame),q=print?.corners,mat=$('photo-mat'),overlay=$('photo-ink'),pins=$('photo-pins');
     const library=source==='library',showPins=!!q&&(!library||adjusting);
     overlay.hidden=!q||!ink;pins.hidden=!showPins;$('clear-pins').hidden=!showPins;$('pin-help').hidden=!showPins;$('ink-finish').hidden=!q;
     $('adjust-view').hidden=!library||!q;$('adjust-view').textContent=adjusting?'Done adjusting':'Adjust this view';
     $('pin-design').hidden=!!q;
-    generationControls();frameReport();
+    generationControls();frameReport(q);
     if(!q||!ink)return;
-    overlay.src=inkUrl;overlay.style.mixBlendMode=$('photo-finish').value;overlay.style.transform=cssProjection(q,mat.clientWidth,mat.clientHeight);
+    const texture=printTexture(ink,print.arc);
+    if(displayedTexture!==texture){
+      displayedTexture=texture;overlay.width=texture.width;overlay.height=texture.height;
+      overlay.getContext('2d').drawImage(texture,0,0);
+    }
+    overlay.style.mixBlendMode=$('photo-finish').value;overlay.style.transform=cssProjection(q,mat.clientWidth,mat.clientHeight);
     [...pins.children].forEach((pin,i)=>{pin.style.left=(100*q[i][0])+'%';pin.style.top=(100*q[i][1])+'%'});
   }
   function movePin(index,x,y){
-    const q=cornersAt(frame);if(!q)return;
+    const print=placementAt(frame);if(!print)return;const q=print.corners;
     const next=q.map(p=>p.slice());next[index]=[Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y))];
-    if(validCorners(next)){placements.set(key(),next);positionInk()}
+    if(validCorners(next,source==='library'?1e-8:.001)){placements.set(key(),source==='library'?{...print,corners:next}:next);positionInk()}
   }
   for(const [index,name] of ['Top left','Top right','Bottom right','Bottom left'].entries()){
     const pin=document.createElement('button');pin.className='placement-pin';pin.setAttribute('aria-label',name+' artwork corner');pin.title=name+' corner';$('photo-pins').append(pin);
     pin.onpointerdown=e=>{e.stopPropagation();stop();pin.setPointerCapture(e.pointerId)};
     pin.onpointermove=e=>{if(!pin.hasPointerCapture(e.pointerId))return;const r=$('photo-mat').getBoundingClientRect();movePin(index,(e.clientX-r.x)/r.width,(e.clientY-r.y)/r.height)};
     pin.onpointerup=persist;pin.onkeyup=persist;
-    pin.onkeydown=e=>{const delta={ArrowLeft:[-.005,0],ArrowRight:[.005,0],ArrowUp:[0,-.005],ArrowDown:[0,.005]}[e.key];if(!delta)return;e.preventDefault();const p=cornersAt(frame)?.[index];if(p)movePin(index,p[0]+delta[0],p[1]+delta[1])};
+    pin.onkeydown=e=>{const delta={ArrowLeft:[-.005,0],ArrowRight:[.005,0],ArrowUp:[0,-.005],ArrowDown:[0,.005]}[e.key];if(!delta)return;e.preventDefault();const p=placementAt(frame)?.corners[index];if(p)movePin(index,p[0]+delta[0],p[1]+delta[1])};
   }
   function layoutPhoto(){
     const c=$('turn-photo'),s=$('turn-surface'),mat=$('photo-mat');
@@ -114,7 +131,7 @@ export function connectTurntable(current){
     $('turn-origin').textContent=source==='originals'?'Original photographs':source==='library'?'AI product photography':'Generated views';
     $('spin-choices').hidden=!sheet||!originals.length;
     $('save-sheet').hidden=source==='originals';$('save-frames').hidden=source==='originals';$('view-export').disabled=false;
-    generationControls();frameReport();
+    generationControls();
     $('show-originals').setAttribute('aria-pressed',String(source==='originals'));$('show-generated').setAttribute('aria-pressed',String(source==='sheet'));
     setupRange();drawPhoto();
   }
@@ -225,8 +242,8 @@ export function connectTurntable(current){
   $('clear-pins').onclick=()=>{if(source==='library')placements.set(key(),null);else placements.delete(key());if(source==='sheet'&&states)states[frame]='hidden';positionInk();persist()};
   $('photo-finish').onchange=()=>{positionInk();persist()};
   $('view-export').onclick=()=>{
-    const photo=$('turn-photo'),corners=cornersAt(frame);
-    download((corners?mappedImage(photo,ink,corners,$('photo-finish').value):photo).toDataURL('image/png'),'product-view-'+(frame+1)+'.png');
+    const photo=$('turn-photo'),print=placementAt(frame);
+    download((print?mappedImage(photo,printTexture(ink,print.arc),print.corners,$('photo-finish').value):photo).toDataURL('image/png'),'product-view-'+(frame+1)+'.png');
   };
   for(const b of uploadDialog.querySelectorAll('.close-dialog'))b.onclick=()=>uploadDialog.close();
   function clearInputPhotos(){
@@ -283,7 +300,7 @@ export function connectTurntable(current){
     const buttons=[$('save-sheet'),$('save-frames')];buttons.forEach(b=>b.disabled=true);
     const serial=routeSerial;note(format==='zip'?'Preparing 15 PNG files…':'Preparing the contact sheet…');
     try{
-      await readyInk;const points=Array.from({length:angles},(_,i)=>cornersAt(i));
+      await readyInk;const points=Array.from({length:angles},(_,i)=>placementAt(i));
       const image=sheet;if(!image)throw Error();
       const blob=await exportSpin(image,i=>points[i],ink,$('photo-finish').value,format,source==='sheet'?observed:null);
       const url=URL.createObjectURL(blob);download(url,'turntable-15-views.'+(format==='zip'?'zip':'png'));setTimeout(()=>URL.revokeObjectURL(url),60000);

@@ -1,6 +1,6 @@
 import {zipSync} from 'fflate';
 import {tileBounds} from './spin-format.js';
-import {mappedImage} from './placement.js';
+import {mappedImage,printTexture} from './placement.js';
 
 export function getFrame(image,index){
   const [x,y,w,h]=tileBounds(image.width,image.height,index),c=document.createElement('canvas');
@@ -22,8 +22,8 @@ export async function exportSpin(image,lookup,ink,finish,format,observed){
   const sheet=document.createElement('canvas');sheet.width=image.width;sheet.height=image.height;
   const ctx=sheet.getContext('2d'),files={},encodings=[];
   for(let i=0;i<15;i++){
-    const view=getFrame(image,i),corners=lookup(i);
-    const rendered=corners?mappedImage(view,ink,corners,finish):view;
+    const view=getFrame(image,i),print=lookup(i);
+    const rendered=print?mappedImage(view,printTexture(ink,print.arc),print.corners,finish):view;
     if(format==='zip'){
       const name='view-'+String(i+1).padStart(2,'0')+'-'+String(observed?.[i]??i*24).padStart(3,'0')+'deg.png';
       encodings.push(new Promise(resolve=>rendered.toBlob(resolve,'image/png')).then(async blob=>{files[name]=new Uint8Array(await blob.arrayBuffer())}));
