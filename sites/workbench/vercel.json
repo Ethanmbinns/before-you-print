@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/api/studio",
+      "destination": "/api/studio.mjs"
+    }
+  ],
   "framework": null,
   "buildCommand": null,
   "installCommand": null,
