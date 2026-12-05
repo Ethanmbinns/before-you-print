@@ -1,5 +1,6 @@
 import {timingSafeEqual,createHash} from 'node:crypto';
 import poseGuide from './pose-guide.json' with {type:'json'};
+import {guestAllowance,meteredRequest} from './spin-allowance.mjs';
 import {spinPrompt} from './spin-format.js';
 import {jpegReference,providerProblem,registerSpin} from './spin-registration.mjs';
 
@@ -11,12 +12,12 @@ function sameSecret(left,right){
 }
 function clean(value,max){return typeof value==='string'&&value.trim()&&value.length<=max?value.trim():null}
 const reviewSchema={type:'object',properties:{choice:{type:'string'},observation:{type:'string'},revision:{type:'string'}},required:['choice','observation','revision'],additionalProperties:false};
-export function studioHandler(env=process.env,fetcher=fetch){
+export function studioHandler(env=process.env,upstreamFetch=fetch,allowance=guestAllowance){
   return async function handle(req,res){
     res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
     const ready=Boolean(env.OPENAI_API_KEY && env.BYP_STUDIO_CODE?.length>=16);
     const publicSpins=Boolean(env.OPENAI_API_KEY && env.BYP_PUBLIC_SPINS==='true');
-    if(req.method==='GET')return res.status(200).json(publicSpins?{available:ready,publicSpins:true}:{available:ready});
+    if(req.method==='GET')return res.status(200).json(publicSpins?{available:ready,publicSpins:true,allowance:await allowance.status()}:{available:ready});
     if(req.method!=='POST')return res.status(405).json({error:'Use GET or POST.'});
     if(!ready&&!publicSpins)return res.status(503).json({error:'Live studio is not configured on this deployment.'});
     const owner=ready&&sameSecret(req.headers['x-studio-code'],env.BYP_STUDIO_CODE);
@@ -26,6 +27,7 @@ export function studioHandler(env=process.env,fetcher=fetch){
     try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;if(!body||JSON.stringify(body).length>limit)return res.status(413).json({error:'Request is too large.'})}
     catch{return res.status(400).json({error:'Invalid request.'})}
     if(!owner&&!(publicSpins&&['turntable','align-turntable'].includes(body.operation)))return res.status(403).json({error:'Studio access was not approved.'});
+    const fetcher=publicSpins?meteredRequest(allowance,body.operation,upstreamFetch):upstreamFetch;
     if(body.operation==='align-turntable')return registerSpin(body,env,fetcher,res);
     if(body.operation==='turntable'||body.operation==='print-art'){
       const spin=body.operation==='turntable';
@@ -40,7 +42,7 @@ export function studioHandler(env=process.env,fetcher=fetch){
       }
       try{
         const upstream=await fetcher('https://api.openai.com/v1/images/'+(spin?'edits':'generations'),{method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({...params,output_format:'webp',output_compression:85,n:1}),signal:AbortSignal.timeout(170000)});
-        if(!upstream.ok){const issue=await upstream.json().catch(()=>({}));return res.status(502).json({error:providerProblem(upstream.status,issue.error?.code)})}
+        if(!upstream.ok){const issue=await upstream.json().catch(()=>({}));return res.status(issue.error?.code?.startsWith('spin_allowance')?upstream.status:502).json({error:providerProblem(upstream.status,issue.error?.code)})}
         const data=await upstream.json(),b64=data.data?.[0]?.b64_json;
         if(typeof b64!=='string'||!b64.length||b64.length>4200000)throw Error();
         return res.status(200).json({art:'data:image/webp;base64,'+b64});

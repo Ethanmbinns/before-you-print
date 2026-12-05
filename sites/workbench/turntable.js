@@ -24,14 +24,14 @@ export function connectTurntable(current){
   let studio=false,mode='models',model='shirt',home3d=true,scenePromise,scene,sceneTask=0,modelAngle=0,timer,frame=0;
   let originals=[],sheet=null,source='sample',photoVersion=0,inkVersion=0,ink,inkUrl,generatedBusy=false;
   const placements=new Map(), sample=asImage('./products/camera-spin.webp'),initialInk=asImage('./products/tide-club.webp');
-  let states=null,observed=null,publicSpins=false,liveSpins=false,canRetry=false;
+  let states=null,observed=null,publicSpins=false,liveSpins=false,canRetry=false,guestLimited=false;
   const note=text=>{$('turn-status').textContent=text};
   const readyInk=initialInk.then(i=>{if(!ink){ink=i;inkUrl=i.src}});
   const frameCount=()=>source==='originals'?originals.length:source==='tee'?1:angles;
   const key=()=>source+'-'+frame;
   function generationControls(){
     $('front-placement').disabled=!originals.length||generatedBusy;
-    $('spin-generate').disabled=generatedBusy||!placements.has('originals-0')||!originals.length;
+    $('spin-generate').disabled=generatedBusy||guestLimited||!placements.has('originals-0')||!originals.length;
     $('retry-alignment').hidden=!canRetry||!sheet||!originals.length||!placements.has('originals-0');$('retry-alignment').disabled=generatedBusy;
   }
   function frameReport(){
@@ -232,7 +232,11 @@ export function connectTurntable(current){
     const prompt='Generate a standalone print-ready illustration on a transparent background. Show the entire motif with a small clear margin. Keep the edges and lettering sharp. No T-shirt, model, packaging, cast shadow or mockup. Design brief: '+brief;
     try{await navigator.clipboard.writeText(prompt);note('Print prompt copied. Generate the image and upload it as your design.')}catch{const t=$('ink-prompt-fallback');t.hidden=false;t.value=prompt;t.select();note('Select and copy the print prompt.')}
   };
-  fetch('./api/studio').then(r=>r.ok?r.json():null).then(data=>{publicSpins=data?.publicSpins===true;liveSpins=publicSpins||data?.available===true;if(liveSpins){$('spin-live').hidden=false;$('spin-code-label').hidden=publicSpins;$('ink-live').hidden=!data.available;generationControls();if(originals.length)$('ai-spin-tools').open=true}}).catch(()=>{});
+  fetch('./api/studio').then(r=>r.ok?r.json():null).then(data=>{publicSpins=data?.publicSpins===true;
+    guestLimited=publicSpins&&['limited','unavailable'].includes(data.allowance);
+    $('allowance-status').hidden=!guestLimited;
+    if(guestLimited)$('allowance-status').textContent=data.allowance==='limited'?'The shared generation allowance is used up. Uploaded photos and the finished shirt proof are still available.':'Live generation is waiting for the shared allowance service. Your local photo tools are available.';
+    liveSpins=publicSpins||data?.available===true;if(liveSpins){$('spin-live').hidden=false;$('spin-code-label').hidden=publicSpins;$('ink-live').hidden=!data.available;generationControls();if(originals.length)$('ai-spin-tools').open=true}}).catch(()=>{});
   window.addEventListener('hashchange',route);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});route();
   return {redraw(){if(!studio&&home3d)drawModel()},drawing};
 }

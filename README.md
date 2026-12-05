@@ -53,7 +53,9 @@ The optional WordPress plugin publishes editable records, revision identifiers a
 
 The server-side adapter at `/api/studio` uses `OPENAI_API_KEY`. Set `BYP_PUBLIC_SPINS=true` to enable guest generation and alignment. Set a separate `BYP_STUDIO_CODE` of at least 16 characters for the owner's illustration and visual-review tools. Illustration uses the Images API for a draft. Visual review sends a small JPEG and eligible fit options to the Responses API with structured output and storage disabled. A qualitative recommendation cannot change the measured verdict. Keep both secrets on the server.
 
-The illustration bundled with this entry was created using the built-in OpenAI image generation tool. The per-request studio adapter was tested with substitute API responses. Availability depends on provider credentials and project model access.
+Public guest generation and registration share a private Vercel Blob allowance. Connect a private store, then initialize a new store once with an object named `spin-allowance.json` containing `{"version":1,"entries":[]}`. Preserve the object on subsequent deployments. The endpoint reads it from origin and uses an ETag-conditional write to reserve capacity before each paid request. Failed or unmetered calls keep their reservation. Completed calls with token counts release unused capacity after a conservative price calculation. The rolling 32-day app allowance is $7, below the $10 provider setting. An unavailable store pauses generation. The ledger stores request IDs, times and amounts. Photos and designs stay out of it.
+
+The public demo was tested with a real image edit and vision registration. The included shirt proof contains those fifteen views. The private illustration and design-review controls were contract-tested with substitute API responses.
 
 ### Software and artwork
 

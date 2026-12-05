@@ -9,5 +9,6 @@
 | Field camera | Original OpenAI-generated five-by-three camera rotation sheet. The fifteen views illustrate inferred angles. |
 | Tide Club | Original transparent OpenAI-generated chest graphic with a wave, sun and wordmark. |
 | Cotton T-shirt photo | Original OpenAI-generated blank sage-cotton flat lay. The artwork is placed afterward by the four-corner editor. |
+| Finished shirt proof | Four renders of the CC0 garment were used as references for a real Images API edit. The browser composited the original Tide Club artwork using the reviewed Responses API placement results. |
 
 Three.js is MIT licensed. Its full notice is included in the deployment.

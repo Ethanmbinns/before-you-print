@@ -25,7 +25,7 @@ async function post(body,fetcher,code=env.BYP_STUDIO_CODE){
   return res;
 }
 test('one edit carries selected photo references and the exact fifteen-angle instruction',async()=>{
-  const refs=['data:image/jpeg;base64,/9j/YQ=='];
+  const refs=['data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAAIAAgBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAB//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8Af3//2Q=='];
   const result=await post({operation:'turntable',references:refs},async(url,options)=>{
     assert.equal(url,'https://api.openai.com/v1/images/edits');
     const b=JSON.parse(options.body);assert.deepEqual(b.images.slice(0,-1),[{image_url:refs[0]}]);assert.match(b.images.at(-1).image_url,/^data:image\/png;base64,/);assert.ok(b.prompt.startsWith(spinPrompt));assert.equal(b.size,'2400x1440');assert.equal(b.n,1);

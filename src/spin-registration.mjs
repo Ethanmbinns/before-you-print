@@ -1,7 +1,24 @@
 import {validCorners} from './placement.js';
 
-export function jpegReference(value,limit=230000){
-  return typeof value==='string' && value.length<=limit && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(value);
+export function jpegReference(value,limit=230000,maxEdge=512){
+  if(typeof value!=='string'||value.length>limit||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(value))return false;
+  const jpeg=Buffer.from(value.slice(value.indexOf(',')+1),'base64');
+  // Browsers encode the resized canvas as baseline JPEG. Read its actual frame
+  // dimensions before sending a bounded image to the provider.
+  for(let pos=2;pos+8<jpeg.length;){
+    if(jpeg[pos++]!==255)return false;
+    while(jpeg[pos]===255)pos++;
+    if(pos+3>jpeg.length)return false;
+    const marker=jpeg[pos++],len=jpeg.readUInt16BE(pos);
+    if(len<2||pos+len>jpeg.length)return false;
+    if([0xc0,0xc1,0xc2].includes(marker)&&len>=8){
+      const height=jpeg.readUInt16BE(pos+3),width=jpeg.readUInt16BE(pos+5);
+      return height>0&&width>0&&Math.max(height,width)<=maxEdge;
+    }
+    if(marker===0xda||marker===0xd9)return false;
+    pos+=len;
+  }
+  return false;
 }
 
 const schema={type:'object',additionalProperties:false,required:['frames'],properties:{frames:{type:'array',items:{
@@ -28,6 +45,8 @@ export function checkRegistration(frames){
 }
 
 export function providerProblem(status,code){
+  if(code==='spin_allowance_reached')return 'The shared demo allowance is used up. You can still place artwork on your own photos and export locally.';
+  if(code==='spin_allowance_unavailable')return 'The studio could not verify its shared allowance. Please try again shortly.';
   if(['insufficient_quota','billing_hard_limit_reached','billing_not_active','usage_limit_reached'].includes(code))return 'The OpenAI project has reached a billing limit or needs API credits.';
   if(status===401)return 'OpenAI rejected the project key. Check its expiry and deployment settings.';
   if(status===403)return 'OpenAI declined access. Check project model access, verification and key permissions.';
@@ -35,7 +54,7 @@ export function providerProblem(status,code){
   return 'OpenAI could not complete this request.';
 }
 export async function registerSpin(body,env,fetcher,res){
-  if(!jpegReference(body.anchor)||!Array.isArray(body.views)||body.views.length!==15||!body.views.every(v=>jpegReference(v,85000)))
+  if(!jpegReference(body.anchor,230000,640)||!Array.isArray(body.views)||body.views.length!==15||!body.views.every(v=>jpegReference(v,85000,320)))
     return res.status(400).json({error:'A marked front reference and fifteen cropped views are required.'});
   const content=[{type:'input_text',text:'Front reference. Track the area inside the magenta outline. The corner circles in order are red top-left, green top-right, blue bottom-right, yellow bottom-left.'},{type:'input_image',image_url:body.anchor,detail:'high'}];
   // Shuffle poses and assign independent IDs. The image model can repeat a pose
@@ -47,7 +66,7 @@ export async function registerSpin(body,env,fetcher,res){
   try{
     const response=await fetcher('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(100000)});
     const data=await response.json();
-    if(!response.ok)return res.status(502).json({error:providerProblem(response.status,data.error?.code)});
+    if(!response.ok)return res.status(data.error?.code?.startsWith('spin_allowance')?response.status:502).json({error:providerProblem(response.status,data.error?.code)});
     const raw=(data.output||[]).flatMap(v=>v.content||[]).filter(v=>v.type==='output_text').map(v=>v.text).join('');
     const checked=checkRegistration(JSON.parse(raw).frames),frames=new Array(15);
     order.forEach((i,id)=>{frames[i]=checked[id]});return res.status(200).json({frames});
