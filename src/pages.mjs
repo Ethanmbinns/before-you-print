@@ -1,8 +1,8 @@
 import {head,desk,logo,footh} from './shell.js';
 import {productPage} from './product-page.js';
-export const workbench=()=>head('Before You Print — Label fit workbench').replace('</head>','<link rel="stylesheet" href="turntable.css"></head>')+`
-<header><a class="brand" href="#workbench">${logo} Before You Print</a><nav><a href="#product-studio">Product turntable</a><a href="#evidence">Sources</a><a href="#assistant" data-open>Agent desk ↗</a></nav></header>
-<main id="workbench"><div class="intro"><div><p class="eyebrow">Packaging preflight</p><h1>Label fit workbench<span>.</span></h1><p>Check your artwork against the bottle and the printer’s cut before committing to a run.</p></div></div>
+export const workbench=()=>head('Before You Print — Product studio').replace('</head>','<link rel="stylesheet" href="turntable.css"></head>')+`
+<header class="main-nav"><a class="brand" href="#product-studio">${logo} Before You Print</a><nav aria-label="Workspace"><a id="studio-nav" href="#product-studio">Product library</a><a id="fit-nav" href="#workbench">Label fit</a></nav><button id="launch-walk"><span aria-hidden="true">?</span> Walkthrough</button></header>
+<main id="workbench" hidden><div class="intro fit-intro"><div><h1>Label fit</h1><p>Check your artwork against the bottle and the printer’s cut.</p></div><nav aria-label="Workbench"><a href="#evidence">Sources</a><a href="#assistant" data-open>Agent desk ↗</a></nav></div>
 <div class="workspace"><section class="stage" aria-label="Bottle preview"><div class="stagehead"><strong>Bottle study</strong><div class="stage-modes"><span id="viewLabel">Illustrative preview</span><button id="scene-toggle" type="button" hidden>Fit drawing</button></div></div>
 <div class="drawing"><canvas id="bottle" width="900" height="560" role="img" aria-label="Amber sample bottle with a citrus wash label"></canvas><div id="home-model" class="scene-slot" hidden></div></div>
 <div class="rotate"><label for="turn">Rotate bottle</label><input id="turn" type="range" min="-150" max="150" value="0"><output id="angle">0°</output></div></section>
@@ -19,7 +19,7 @@ ${desk}</main>${productPage}${footh}
 <dialog id="consent"><h2>Read supplier measurements?</h2><p>The browser loads the two public agent networks below and asks each for its demo catalogue. These catalogue reads keep artwork on this device.</p><ul id="hosts"></ul><div class="dialogactions"><button id="cancel">Cancel</button><button class="primary" id="allow">Read both catalogues</button></div></dialog>
 <script type="module" src="app.js"></script><script type="module" src="assistant.js"></script></body></html>`;
 export const peer=(site,config)=>head(site.name+' — Supplier catalogue')+`
-<header><a class="brand" href="./">${logo} ${site.name}</a><nav><a href="${config.home}">Open workbench ↗</a></nav></header>
+<header><a class="brand" href="./">${logo} ${site.name}</a><nav><a href="${config.home}/#workbench">Open workbench ↗</a></nav></header>
 <main class="peer"><p class="eyebrow">Independent demo supplier</p><h1>${site.kind==='bottle'?'Bottle profiles':'Print catalogue'}<span>.</span></h1><p class="lead">${site.kind==='bottle'?'Measurements for the straight-sided area where a rectangular label can sit.':'Rectangular die sizes and required artwork bleed, measured from the trim line.'}</p>
 <section class="catalog"><div class="sectionhead"><h2>Published specifications</h2><span id="revision"></span></div><div id="records"></div></section>
 ${site.kind==='bottle'?`<section class="edition"><h2>Try a supplier revision</h2><p>Change the short bottle’s usable height in a shareable sample edition. The published base catalogue stays available to other visitors.</p><label for="wall">Straight-wall height (mm)</label><input type="number" id="wall" min="20" max="90" step="0.1" value="48"><button id="publish" class="primary">Create sample edition</button><p id="saved" role="status"></p><a id="return" hidden>Inspect this edition in the workbench ↗</a></section>`:''}

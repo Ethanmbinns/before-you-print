@@ -11,4 +11,6 @@
 | Cotton T-shirt photo | Original OpenAI-generated blank sage-cotton flat lay. The artwork is placed afterward by the four-corner editor. |
 | Finished shirt proof | Four renders of the CC0 garment were used as references for a real Images API edit. The browser composited the original Tide Club artwork using the reviewed Responses API placement results. |
 
+The tote, mug, coffee pouch, notebook, beverage can, mailer, cap, candle, tube, coaster, carton, takeaway cup, dispenser, tin and card are original procedural models. The thumbnail images and fallback photo sequences were rendered from the actual library geometry.
+
 Three.js is MIT licensed. Its full notice is included in the deployment.

@@ -1,5 +1,5 @@
 export const desk = `<details id="assistant" class="assistant"><summary>Agent desk <span>Optional model chat</span></summary><p>Ask about the current proof or request published specifications. Messages and tool results go to your selected provider. Catalogue lookup keeps your uploaded artwork in this browser.</p><p id="agent-status" role="status">Opening browser runtime…</p><div id="agent-app"><div data-ns-slot="header"></div><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div><div data-ns-slot="settings"></div></div></details>`;
-export const head = title => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f8f7f2"><title>${title}</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head><body>`;
+export const head = title => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff"><title>${title}</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head><body>`;
 export const logo = '<span class="mark" aria-hidden="true"><i></i></span>';
-export const footh = '<footer>Before You Print <span>Open packaging tools · dimensions in millimetres</span></footer>';
+export const footh = '<footer>Before You Print <span>Product studio &amp; label proofs</span></footer>';
 

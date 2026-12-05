@@ -20,14 +20,15 @@ export function orderedSheet(image,order){
 }
 export async function exportSpin(image,lookup,ink,finish,format,observed){
   const sheet=document.createElement('canvas');sheet.width=image.width;sheet.height=image.height;
-  const ctx=sheet.getContext('2d'),files={};
+  const ctx=sheet.getContext('2d'),files={},encodings=[];
   for(let i=0;i<15;i++){
     const view=getFrame(image,i),corners=lookup(i);
     const rendered=corners?mappedImage(view,ink,corners,finish):view;
     if(format==='zip'){
-      const blob=await new Promise(resolve=>rendered.toBlob(resolve,'image/png'));
-      files['view-'+String(i+1).padStart(2,'0')+'-'+String(observed?.[i]??i*24).padStart(3,'0')+'deg.png']=new Uint8Array(await blob.arrayBuffer());
+      const name='view-'+String(i+1).padStart(2,'0')+'-'+String(observed?.[i]??i*24).padStart(3,'0')+'deg.png';
+      encodings.push(new Promise(resolve=>rendered.toBlob(resolve,'image/png')).then(async blob=>{files[name]=new Uint8Array(await blob.arrayBuffer())}));
     }else{const [x,y]=tileBounds(sheet.width,sheet.height,i);ctx.drawImage(rendered,x,y)}
   }
+  await Promise.all(encodings);
   return format==='zip'?new Blob([zipSync(files,{level:0})],{type:'application/zip'}):new Promise(resolve=>sheet.toBlob(resolve,'image/png'));
 }
