@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "printer_dies",
+      "front_man": "printer_dies_desk",
+      "aliases": [
+        "printer_dies",
+        "printer_dies_desk"
+      ],
+      "url": "printer_dies"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

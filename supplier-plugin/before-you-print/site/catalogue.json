@@ -1,0 +1,41 @@
+{
+  "publisher": "Form Bottle Works",
+  "kind": "bottle",
+  "revision": "FB-01",
+  "unit": "mm",
+  "demo": true,
+  "items": [
+    {
+      "id": "form-short",
+      "name": "Studio 100 · short",
+      "diameter": 45,
+      "wall": 48,
+      "gap": 3,
+      "shape": "cylinder"
+    },
+    {
+      "id": "form-tall",
+      "name": "Studio 100 · tall",
+      "diameter": 40,
+      "wall": 59,
+      "gap": 3,
+      "shape": "cylinder"
+    },
+    {
+      "id": "form-mini",
+      "name": "Pocket 50",
+      "diameter": 32,
+      "wall": 53,
+      "gap": 3,
+      "shape": "cylinder"
+    },
+    {
+      "id": "form-taper",
+      "name": "Contour 100",
+      "diameter": 46,
+      "wall": null,
+      "gap": 3,
+      "shape": "tapered"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+import {readCatalogue} from './site-actions.js';
+try{const c=await readCatalogue();document.querySelector('#publisher').textContent=c.publisher+(c.demo?' · sample catalogue':'');document.querySelector('#revision').textContent=c.revision;
+for (const i of c.items){const p=document.createElement('p');p.className='source';p.textContent=i.name+' · diameter '+i.diameter+' mm · usable height '+(i.wall??'unknown')+' mm · seam gap '+i.gap+' mm · '+i.shape;document.querySelector('#records').append(p)}}catch(e){document.querySelector('#records').textContent=e.message}

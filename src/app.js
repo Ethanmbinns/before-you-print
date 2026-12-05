@@ -1,0 +1,96 @@
+import {Engine} from './runtime/engine.js';
+import {assess,alternatives,validEdition,checkCatalogue} from './fit.js';
+import {labelCanvas,drawBottle} from './art.js';
+import {makeProof} from './proof.js';
+import config from './config.json' with {type:'json'};
+const $=id=>document.getElementById(id);
+const manifestEngine=new Engine({originUrl:new URL('./',import.meta.url).href.replace(/\/$/,'')});
+let topReady,approved=false, sources=null, selected=null, result=null,variant=null, img=null, art=labelCanvas(),busy=false, uploadSequence=0;
+const requestedEdition=new URL(location.href).searchParams.get('edition')||'';
+function selectedArt(){return {width:$('artW').valueAsNumber,height:$('artH').valueAsNumber}}
+function redraw(){drawBottle($('bottle'),art,selected?.b,selected?.d,result,Number($('turn').value));const g=$('thumb').getContext('2d');g.clearRect(0,0,165,78);g.drawImage(art,0,0,165,78)}
+function fmt(n){return String(Number(n.toFixed(2)))}
+function sourceInfo(){
+  $('sources').replaceChildren();
+  for(const [kind,title] of [['bottle','Form Bottle Works'],['print','Margin Print Room']]){
+    const section=document.createElement('div');section.className='source';
+    const name=document.createElement('strong');name.textContent=title;
+    const info=document.createElement('small');const s=sources?.[kind];
+    if(!s)info.textContent='Awaiting public catalogue';
+    else if(kind==='bottle')info.textContent=s.revision+' · '+selected.b.name+' · '+(selected.b.wall??'unknown')+' mm usable height · '+selected.b.diameter+' mm diameter';
+    else info.textContent=s.revision+' · '+selected.d.width+' × '+selected.d.height+' mm trim · '+selected.d.bleed+' mm bleed / edge';
+    const link=document.createElement('a');link.href=config[kind]+(kind==='bottle'&&validEdition(requestedEdition)?'/?edition='+requestedEdition:'/');link.target='_blank';link.rel='noopener';link.textContent='Open supplier catalogue ↗';
+    section.append(name,info,link);$('sources').append(section);
+  }
+}
+function showReport(){
+  if(!sources)return;
+  const b=sources.bottle.items.find(i=>i.id===$('bottles').value),d=sources.print.items.find(i=>i.id===$('dies').value);
+  const a=selectedArt();selected={b,d};result=assess(b,d,a);
+  if(!$('artW').validity.valid||!$('artH').validity.valid)result={state:'unknown',reason:'Enter valid artwork trim dimensions in the range 1–250 mm.'};
+  if(img && Math.abs((img.width/img.height)/(a.width/a.height)-1)>.012 && result.state!=='unknown')result={...result,state:'fail',ratioMismatch:true};
+  const pass=result.state==='pass',unknown=result.state==='unknown';
+  $('result').hidden=false;$('result').className='result '+result.state;$('resultk').textContent=pass?'Fit confirmed':unknown?'Needs a measurement':'Fit check failed';
+  let title,body;
+  if(unknown){title='Manual proof required';body=result.reason}
+  else if(result.heightExcess){title=fmt(result.heightExcess)+' mm too tall';body='The '+d.height+' mm cut extends past the '+b.wall+' mm straight wall when aligned at the base.'}
+  else if(result.widthExcess){title=fmt(result.widthExcess)+' mm too wide';body='The wrap leaves less than the supplier’s '+b.gap+' mm seam gap.'}
+  else if(result.artMismatch){title='Artwork and cut differ';body='The artwork trim is '+a.width+' × '+a.height+' mm. The selected printer’s cut is '+d.width+' × '+d.height+' mm.'}
+  else if(result.ratioMismatch){title='Image proportions differ';body='The uploaded image aspect ratio differs from the declared trim. Load a trim-only image with matching proportions.'}
+  else{title='This combination fits';body=fmt(result.spareHeight)+' mm vertical clearance and '+fmt(result.spareWidth)+' mm spare wrap width after the '+b.gap+' mm seam gap.'}
+  $('resultTitle').textContent=title;$('resultText').textContent=body;
+  $('resultActions').replaceChildren();variant=!pass&&!unknown&&!result.ratioMismatch?alternatives(sources.bottle.items,d,a,b.id)[0]:null;
+  if(variant || pass){const action=document.createElement('button');action.id=pass?'download':'fix';action.textContent=pass?'Download 1:1 proof ↓':'Use '+variant.name+' →';action.onclick=pass?download:()=>{$('bottles').value=variant.id;showReport();$('resultTitle').focus?.()};$('resultActions').append(action)}
+  $('viewLabel').textContent=unknown?'Profile unverified':'Base-aligned cut';$('evidenceStatus').textContent='2 publisher responses';sourceInfo();redraw();
+}
+function download(){
+  if(result?.state!=='pass'||busy)return;
+  const file=makeProof(art,selected.d,selected.b,[sources.bottle.revision,sources.print.revision]);const url=URL.createObjectURL(file),a=document.createElement('a');
+  a.href=url;a.download='Before-You-Print-'+selected.b.id+'-1to1.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);
+}
+globalThis.currentFit=()=>sources&&result?{...result, bottle:selected.b,cut:selected.d,artwork:selectedArt(),revisions:[sources.bottle.revision,sources.print.revision]}:{state:'unchecked'};
+function fillSelect(id,items,describe){
+  const el=$(id),previous=el.value;el.replaceChildren();
+  for(const i of items)el.add(new Option(describe(i),i.id));if(items.some(i=>i.id===previous))el.value=previous;
+}
+async function read(kind) {
+  const endpoint=config[kind],network=kind==='bottle'?'bottle_profiles':'printer_dies';
+  const session=await manifestEngine.resolveRemote(endpoint+'/'+network,[],null,manifestEngine.top.manifest);
+  const ref=session.base+'/'+session.network.name+'#read_catalogue';
+  const entry=manifestEngine.actions.entries.get(ref);
+  if(entry?.effect!=='read'||entry.availability!=='bridge')throw new Error('Supplier has no public read action.');
+  const args=kind==='bottle'&&requestedEdition?{edition:requestedEdition}:{};
+  const plan=manifestEngine.actions.prepare({kind:'action',action:ref,arguments:args});
+  const [receipt]=await manifestEngine.actions.execute(plan,async()=>approved,crypto.randomUUID());
+  if(receipt.status!=='succeeded')throw new Error('The supplier did not return its measurements.');
+  return checkCatalogue(receipt.result,kind);
+}
+async function inspect(){
+  if(busy)return;busy=true;$('inspect').disabled=true;$('status').textContent='Reading both supplier networks…';$('result').hidden=true;
+  sources=null;selected=null;result=null;$('evidenceStatus').textContent='Checking sources';sourceInfo();redraw();
+  try{
+    if(requestedEdition&&!validEdition(requestedEdition))throw new Error('Invalid bottle edition. Open the base workbench and try again.');
+    topReady??=manifestEngine.loadTop().catch(e=>{topReady=null;throw e});await topReady;
+    const [bottle,print]=await Promise.all([read('bottle'),read('print')]);sources={bottle,print};
+    fillSelect('bottles',bottle.items,i=>i.name);fillSelect('dies',print.items,i=>i.name+' · '+i.width+' × '+i.height+' mm');
+    showReport();$('status').textContent='Both public catalogues checked. Recheck to refresh.';
+  }catch(e){sources=null;selected=null;result=null;$('result').hidden=true;$('viewLabel').textContent='Illustrative preview';$('evidenceStatus').textContent='Inspection incomplete';$('status').textContent=e.message+' A fit could not be verified.';sourceInfo();redraw()}
+  finally{busy=false;$('inspect').disabled=false;$('inspect').firstChild.textContent='Recheck label fit ';}
+}
+$('inspect').onclick=()=>{if(approved){inspect();return}$('consent').showModal()};
+$('cancel').onclick=()=>$('consent').close();$('allow').onclick=()=>{approved=true;$('consent').close();inspect()};
+for(const kind of ['bottle','print']){const li=document.createElement('li');li.textContent=config[kind];$('hosts').append(li)}
+for(const id of ['bottles','dies'])$(id).onchange=showReport;
+for(const id of ['artW','artH'])$(id).oninput=showReport;
+$('turn').oninput=()=>{$('angle').textContent=$('turn').value+'°';redraw()};
+$('upload').onchange=async e=>{
+  const file=e.target.files?.[0],generation=++uploadSequence;if(!file)return;
+  try{if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8*1024*1024)throw new Error('Choose a PNG, JPEG or WebP image under 8 MB.');
+    const next=await createImageBitmap(file);if(generation!==uploadSequence){next.close();return}
+    if(next.width*next.height>32000000){next.close();throw new Error('Please use an image under 32 megapixels.')}
+    const drawing=labelCanvas(next);img?.close();img=next;art=drawing;$('artname').textContent=file.name;$('artinfo').textContent=img.width+' × '+img.height+' px · enter the trim dimensions';redraw();showReport();
+  }catch(err){if(generation===uploadSequence)$('status').textContent=err.message}
+};
+for(const a of document.querySelectorAll('[data-open]'))a.onclick=()=>{$('assistant').open=true};
+new ResizeObserver(redraw).observe($('bottle'));sourceInfo();redraw();
+

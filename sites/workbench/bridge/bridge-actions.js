@@ -1,0 +1,1 @@
+export {registerPublic as registerActions} from "../site-actions.js";

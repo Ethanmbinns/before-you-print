@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "printer_dies"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

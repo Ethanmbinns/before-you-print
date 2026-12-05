@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "bottle_profiles",
+      "front_man": "bottle_profiles_desk",
+      "aliases": [
+        "bottle_profiles",
+        "bottle_profiles_desk"
+      ],
+      "url": "bottle_profiles"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "brand": "Supplier bottle catalogue",
+  "networks": [
+    {
+      "name": "bottle_profiles",
+      "front_man": "bottle_profiles_desk",
+      "hocon": "./bottle_profiles.network.json",
+      "description": "Read dimensions, seam gaps and straight-wall limits for the public bottle catalogue.",
+      "tags": [
+        "packaging"
+      ],
+      "sample_queries": [
+        "Which dimensions and revision are published?",
+        "Can I order this product here?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://openrouter.ai/api/v1",
+    "byok_router": "https://openrouter.ai/api/v1",
+    "mock": false
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": []
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "bottle_profiles",
+    "front_man": "bottle_profiles_desk",
+    "available": false,
+    "reason": "Static browser agent with public action bridge."
+  },
+  "theme": {
+    "primary": "#19392f"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "bottle_profiles",
+        "front_man": "bottle_profiles_desk",
+        "aliases": [
+          "bottle_profiles",
+          "bottle_profiles_desk"
+        ],
+        "url": "bottle_profiles"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "read_catalogue"
+    ]
+  }
+}

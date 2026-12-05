@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "label_workbench",
+  "front_man": "label_workbench_desk",
+  "available": false,
+  "reason": "Static browser agent with public action bridge."
+}

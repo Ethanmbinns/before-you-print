@@ -1,0 +1,43 @@
+# Before You Print
+
+A browser workbench for checking whether a rectangular label fits a cylindrical bottle. The supplier and printer run on independent sites and expose read-only catalogues using Cognizant’s Open Agentic Web reference runtime. The sample starts with a 52 mm cut on a 48 mm straight wall. Artwork stays in the browser.
+
+[Open the workbench](https://before-you-print-lab.vercel.app/) · [Bottle supplier](https://byp-bottle-catalogue.vercel.app/) · [Printer](https://byp-print-catalogue.vercel.app/)
+
+## Try a proof
+
+1. Check label fit and approve the two named catalogue reads. Rotate the bottle to inspect the upper edge.
+2. Choose **Use Studio 100 · tall**. Download the A4 PDF and print at 100%. Verify the 50 mm scale bar before cutting.
+3. Open the bottle supplier and publish a sample edition with a 56 mm short-bottle wall. Follow the link back and check again. Each edition has its own reproducible URL. The demo publisher derives the edition from that URL, so another visitor can reproduce the same result without changing the shared base.
+4. Load a trimmed PNG, JPG or WebP to try your own art. Enter the physical trim dimensions. The workbench checks the declared sizes and image proportions.
+5. Expand **Agent desk** for optional model chat via a visitor-selected compatible provider. The guided workflow runs through the reference engine and the publishers’ action bridges without a model or key. On the optional chat path, the reference runtime executes agents with the selected model and its tool calls. The proof itself uses arithmetic on sourced numbers.
+
+The two catalogues are fictional. A positive result covers nominal straight-wall height, circumference, seam gap and matching trim size. The PDF is a physical fit proof. The printer’s required bleed is shown for production planning. Material adhesion, manufacturing tolerance, barcode quality and production artwork approval require separate checks.
+
+## Run locally
+
+Requires Node 22.12 or newer. Run these commands from this folder.
+
+```sh
+node tools/build.mjs --local
+node --test tests/fit.test.mjs
+```
+
+Run each server in a separate terminal and open http://localhost:8760.
+
+```sh
+node vendor/scripts/serve_site.mjs dist-local/workbench --host 127.0.0.1 --port 8760
+node vendor/scripts/serve_site.mjs dist-local/bottle --host 127.0.0.1 --port 8761
+node vendor/scripts/serve_site.mjs dist-local/print --host 127.0.0.1 --port 8762
+```
+
+## Publish and extend
+
+`node tools/build.mjs` builds the deployable sites in `sites/`. `node tools/build.mjs --check` validates the generated network files. Configure site origins in `tools/build.mjs` before publishing elsewhere. Host each directory on its own origin with the supplied CORS headers and allow the public action bridge to be framed. Each publishes its manifest, resolved network, discovery documents, browser runtime and read-only bridge.
+
+The optional WordPress plugin publishes editable records, revision identifiers and the bottle agent at `/before-you-print/`. Run `node tools/plugin.mjs` after building and zip the `supplier-plugin/before-you-print` directory. Install via Plugins → Add Plugin → Upload Plugin. Use PHP 8.1+ and pretty permalinks. Edit records in Settings → Bottle catalogue. Agents can call the published network as `https://your-site.example/before-you-print/bottle_profiles`. To wire it into a copy of the workbench, use its full publication base for the bottle site and allow the origin in the workbench manifest. Keep the rectangular-cut checks when extending the catalogue.
+
+## Attribution
+
+This challenge entry was developed with AI assistance. Original code and demo artwork are distributed under Apache-2.0 except the WordPress PHP integration, which is GPL-2.0-or-later. The browser runtime and validation tools retain their upstream Apache notices. See LICENSE and NOTICE.
+

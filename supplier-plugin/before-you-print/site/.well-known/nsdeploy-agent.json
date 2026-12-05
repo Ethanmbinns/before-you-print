@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "bottle_profiles",
+  "front_man": "bottle_profiles_desk",
+  "available": false,
+  "reason": "Static browser agent with public action bridge."
+}

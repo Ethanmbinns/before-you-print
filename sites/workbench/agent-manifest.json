@@ -1,0 +1,76 @@
+{
+  "brand": "Before You Print",
+  "networks": [
+    {
+      "name": "label_workbench",
+      "front_man": "label_workbench_desk",
+      "hocon": "./label_workbench.network.json",
+      "description": "Check rectangular label artwork against independently published bottle and print specifications.",
+      "tags": [
+        "packaging"
+      ],
+      "sample_queries": [
+        "Why did this proof fail?",
+        "Ask both suppliers which bottle works with the Studio wrap."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://openrouter.ai/api/v1",
+    "byok_router": "https://openrouter.ai/api/v1",
+    "mock": false
+  },
+  "allowed_peers": [
+    "https://byp-bottle-catalogue.vercel.app",
+    "https://byp-print-catalogue.vercel.app"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": []
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "label_workbench",
+    "front_man": "label_workbench_desk",
+    "available": false,
+    "reason": "Static browser agent with public action bridge."
+  },
+  "theme": {
+    "primary": "#19392f"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "label_workbench",
+        "front_man": "label_workbench_desk",
+        "aliases": [
+          "label_workbench",
+          "label_workbench_desk"
+        ],
+        "url": "label_workbench"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "current_proof",
+      "check_dimensions"
+    ]
+  }
+}

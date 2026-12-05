@@ -1,0 +1,30 @@
+{
+  "publisher": "Margin Print Room",
+  "kind": "print",
+  "revision": "MP-01",
+  "unit": "mm",
+  "demo": true,
+  "items": [
+    {
+      "id": "cut-110-52",
+      "name": "Studio wrap",
+      "width": 110,
+      "height": 52,
+      "bleed": 2
+    },
+    {
+      "id": "cut-100-44",
+      "name": "Short wrap",
+      "width": 100,
+      "height": 44,
+      "bleed": 2
+    },
+    {
+      "id": "cut-90-40",
+      "name": "Pocket wrap",
+      "width": 90,
+      "height": 40,
+      "bleed": 1.5
+    }
+  ]
+}

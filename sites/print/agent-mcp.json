@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "printer_dies",
+  "front_man": "printer_dies_desk",
+  "available": false,
+  "reason": "Static browser agent with public action bridge."
+}

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "label_workbench",
+      "front_man": "label_workbench_desk",
+      "aliases": [
+        "label_workbench",
+        "label_workbench_desk"
+      ],
+      "url": "label_workbench"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
