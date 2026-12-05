@@ -11,6 +11,9 @@ importers:
       esbuild:
         specifier: 0.27.3
         version: 0.27.3
+      fflate:
+        specifier: 0.8.2
+        version: 0.8.2
       three:
         specifier: 0.187.0
         version: 0.187.0
@@ -178,6 +181,9 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
+  fflate@0.8.2:
+    resolution: {integrity: sha512-cPJU47OaAoCbg0pBvzsgpTPhmhqI5eJjh/JIu8tPj5q+T7iLvW/JAYUqmE7KOB4R1ZyEhzBaIQpQpardBF5z8A==}
+
   three@0.187.0:
     resolution: {integrity: sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==}
 
@@ -289,5 +295,7 @@ snapshots:
       '@esbuild/win32-arm64': 0.27.3
       '@esbuild/win32-ia32': 0.27.3
       '@esbuild/win32-x64': 0.27.3
+
+  fflate@0.8.2: {}
 
   three@0.187.0: {}

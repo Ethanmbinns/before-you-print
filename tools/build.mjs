@@ -20,6 +20,8 @@ for(const s of sites){
       for(const f of ['app.js','art.js','proof.js','studio.js','citrus-woodcut.webp','live-studio.js','turntable.js','placement.js','spin-format.js','turntable.css'])copy(f);
       fs.cpSync(path.join(src,'products'),path.join(dir,'products'),{recursive:true});
       const {build}=await import('esbuild');
+      await build({entryPoints:[path.join(src,'spin-output.js')],outfile:path.join(dir,'spin-output.js'),bundle:true,minify:true,format:'esm',legalComments:'eof',target:'es2022'});
+      fs.copyFileSync(path.join(root,'node_modules/fflate/LICENSE'),path.join(dir,'products/fflate-LICENSE.txt'));
       await build({entryPoints:[path.join(src,'product-scene.js')],outfile:path.join(dir,'product-renderer.js'),bundle:true,minify:true,format:'esm',legalComments:'eof',target:'es2022'});
       fs.copyFileSync(path.join(root,'node_modules/three/LICENSE'),path.join(dir,'products/Three-LICENSE.txt'));
       fs.mkdirSync(path.join(dir,'api'),{recursive:true});

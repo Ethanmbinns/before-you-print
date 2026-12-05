@@ -1,5 +1,6 @@
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {spinPrompt} from './spin-format.js';
+import {jpegReference,providerProblem,registerSpin} from './spin-registration.mjs';
 
 const limit=950000;
 function sameSecret(left,right){
@@ -13,19 +14,23 @@ export function studioHandler(env=process.env,fetcher=fetch){
   return async function handle(req,res){
     res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
     const ready=Boolean(env.OPENAI_API_KEY && env.BYP_STUDIO_CODE?.length>=16);
-    if(req.method==='GET')return res.status(200).json({available:ready});
+    const publicSpins=Boolean(env.OPENAI_API_KEY && env.BYP_PUBLIC_SPINS==='true');
+    if(req.method==='GET')return res.status(200).json(publicSpins?{available:ready,publicSpins:true}:{available:ready});
     if(req.method!=='POST')return res.status(405).json({error:'Use GET or POST.'});
-    if(!ready)return res.status(503).json({error:'Live studio is not configured on this deployment.'});
-    if(!sameSecret(req.headers['x-studio-code'],env.BYP_STUDIO_CODE))return res.status(403).json({error:'Studio access was not approved.'});
+    if(!ready&&!publicSpins)return res.status(503).json({error:'Live studio is not configured on this deployment.'});
+    const owner=ready&&sameSecret(req.headers['x-studio-code'],env.BYP_STUDIO_CODE);
+    if(!publicSpins&&!owner)return res.status(403).json({error:'Studio access was not approved.'});
     if(!String(req.headers['content-type']||'').startsWith('application/json'))return res.status(415).json({error:'Send JSON.'});
     let body;
     try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;if(!body||JSON.stringify(body).length>limit)return res.status(413).json({error:'Request is too large.'})}
     catch{return res.status(400).json({error:'Invalid request.'})}
+    if(!owner&&!(publicSpins&&['turntable','align-turntable'].includes(body.operation)))return res.status(403).json({error:'Studio access was not approved.'});
+    if(body.operation==='align-turntable')return registerSpin(body,env,fetcher,res);
     if(body.operation==='turntable'||body.operation==='print-art'){
       const spin=body.operation==='turntable';
       const params=spin?{model:'gpt-image-2',size:'2400x1440',quality:'medium',prompt:spinPrompt}:{model:'gpt-image-2.5-flare',size:'1024x1024',quality:'medium',background:'transparent'};
       if(spin){
-        if(!Array.isArray(body.references)||body.references.length<1||body.references.length>4||!body.references.every(x=>typeof x==='string'&&x.length<=230000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(x)))return res.status(400).json({error:'Choose one to four JPEG references.'});
+        if(!Array.isArray(body.references)||body.references.length<1||body.references.length>4||!body.references.every(x=>jpegReference(x)))return res.status(400).json({error:'Choose one to four JPEG references.'});
         params.images=body.references.map(image_url=>({image_url}));
       }else{
         const brief=clean(body.brief,400);if(!brief)return res.status(400).json({error:'Describe the print design in up to 400 characters.'});
@@ -33,7 +38,7 @@ export function studioHandler(env=process.env,fetcher=fetch){
       }
       try{
         const upstream=await fetcher('https://api.openai.com/v1/images/'+(spin?'edits':'generations'),{method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({...params,output_format:'webp',output_compression:85,n:1}),signal:AbortSignal.timeout(170000)});
-        if(!upstream.ok)return res.status(502).json({error:upstream.status===429?'The OpenAI project reached a provider limit.':'OpenAI could not generate this image.'});
+        if(!upstream.ok){const issue=await upstream.json().catch(()=>({}));return res.status(502).json({error:providerProblem(upstream.status,issue.error?.code)})}
         const data=await upstream.json(),b64=data.data?.[0]?.b64_json;
         if(typeof b64!=='string'||!b64.length||b64.length>4200000)throw Error();
         return res.status(200).json({art:'data:image/webp;base64,'+b64});

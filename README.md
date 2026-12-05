@@ -8,7 +8,9 @@ A browser workbench for checking whether a rectangular label fits a cylindrical 
 
 In **Photo spin**, load up to fifteen clockwise product photos or try the generated camera example. **Place design on this view** maps original artwork to four editable corners using a projective transform. Each photographed view has an independent placement. Print placement on a curved or folded surface in a photo is an approximation. The T-shirt uses its actual mesh for shading and occlusion. Neither viewer supplies physical measurements for the label checker.
 
-The public studio lets visitors copy a generation prompt and import a 5 × 3 sheet or a transparent print design produced with their own image generator. With private studio credentials configured, it can send up to four downscaled photos in a single Images API edit to generate fifteen views at 24-degree intervals, or generate a transparent graphic from a brief. Local uploads and placement alone make no external image request.
+To generate a spin, choose product photos and print artwork. Open **Position on front photo**, align the corners, then choose **Generate 15 aligned views**. The Images API generates the blank product views. A Responses vision request locates the marked surface on each view and estimates when it is hidden or partially visible. The browser composites the original artwork and exports a complete PNG sheet or a ZIP of 15 individual PNGs. Each placement can be corrected. If alignment fails the generated sheet stays available and **Retry alignment only** avoids regenerating it. Local uploads and placement alone make no external image request.
+
+The server exposes these two visitor operations when both `OPENAI_API_KEY` and `BYP_PUBLIC_SPINS=true` are configured. Set a hard spending limit on the project key before enabling guest access. The other studio operations require `BYP_STUDIO_CODE`. A separately generated sheet can also be imported without a key.
 
 ## Try a proof
 
