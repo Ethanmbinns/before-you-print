@@ -23,7 +23,7 @@ for(const s of sites){
       await build({entryPoints:[path.join(src,'product-scene.js')],outfile:path.join(dir,'product-renderer.js'),bundle:true,minify:true,format:'esm',legalComments:'eof',target:'es2022'});
       fs.copyFileSync(path.join(root,'node_modules/three/LICENSE'),path.join(dir,'products/Three-LICENSE.txt'));
       fs.mkdirSync(path.join(dir,'api'),{recursive:true});
-      write('api/studio.mjs',fs.readFileSync(path.join(src,'openai-studio.mjs'),'utf8').replace("from './spin-format.js'","from '../spin-format.js'"));
+      await build({entryPoints:[path.join(src,'openai-studio.mjs')],outfile:path.join(dir,'api/studio.mjs'),platform:'node',format:'esm',bundle:true,target:'node22'});
     }else{copy('peer.js');copy(s.kind+'.json','catalogue.json')}
     copy(w?'work-actions.js':'peer-actions.js','site-actions.js');
     write('bridge/bridge-actions.js',w?'export {registerPublic as registerActions} from "../site-actions.js";':'export {registerActions} from "../site-actions.js";');

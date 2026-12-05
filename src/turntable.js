@@ -25,7 +25,7 @@ export function connectTurntable(current){
   const placements=new Map(), sample=asImage('./products/camera-spin.webp'),initialInk=asImage('./products/tide-club.webp');
   const note=text=>{$('turn-status').textContent=text};
   const readyInk=initialInk.then(i=>{if(!ink){ink=i;inkUrl=i.src}});
-  const frameCount=()=>source==='originals'?originals.length:angles;
+  const frameCount=()=>source==='originals'?originals.length:source==='tee'?1:angles;
   const key=()=>source+'-'+frame;
   function stop(){clearInterval(timer);timer=null;$('spin-play').textContent='Play';$('spin-play').setAttribute('aria-pressed','false')}
   function setupRange(){const photo=mode==='photos';$('spin-angle').max=photo?Math.max(0,frameCount()-1):359;$('spin-angle').disabled=photo&&frameCount()<2;$('spin-play').disabled=$('spin-angle').disabled;$('spin-angle').value=photo?frame:modelAngle;
@@ -56,18 +56,19 @@ export function connectTurntable(current){
     mat.style.width=c.width*scale+'px';mat.style.height=c.height*scale+'px';positionInk();
   }
   function drawPhoto(){
-    const c=$('turn-photo'),isOriginal=source==='originals',image=isOriginal?originals[frame]:source==='sample'?sampleImage:sheet;
+    const c=$('turn-photo'),isOriginal=source==='originals'||source==='tee',image=source==='tee'?teeImage:source==='originals'?originals[frame]:source==='sample'?sampleImage:sheet;
     if(!image)return;
     const [x,y,w,h]=isOriginal?[0,0,image.width,image.height]:tileBounds(image.width,image.height,frame);
     c.width=w;c.height=h;c.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);layoutPhoto();setupRange();
   }
-  let sampleImage;
+  let sampleImage,teeImage;
   sample.then(im=>{sampleImage=im;if(mode==='photos')drawPhoto()}).catch(()=>note('The sample photo spin could not be opened. Choose your own photos.'));
   function updatePhoto(){
-    frame=0;stop();$('turn-subject').textContent=source==='sample'?'Field camera':source==='originals'?'Your product photos':'Generated product spin';
-    $('turn-origin').textContent=source==='originals'?'Original photographs':'AI-generated views';
-    $('spin-choices').hidden=!sheet||!originals.length;$('reset-photos').hidden=!originals.length&&!sheet;
-    $('save-sheet').hidden=source==='originals';$('spin-generate').disabled=generatedBusy||!originals.length;
+    frame=0;stop();$('turn-subject').textContent=source==='tee'?'Cotton T-shirt':source==='sample'?'Field camera':source==='originals'?'Your product photos':'Generated product spin';
+    $('turn-origin').textContent=source==='tee'?'AI-generated product photo':source==='originals'?'Original photographs':'AI-generated views';
+    $('spin-choices').hidden=!sheet||!originals.length;$('reset-photos').hidden=source==='sample'&&!originals.length&&!sheet;
+    $('try-tee').hidden=source==='tee'||!!sheet||!!originals.length;
+    $('save-sheet').hidden=source==='originals'||source==='tee';$('spin-generate').disabled=generatedBusy||!originals.length;
     $('show-originals').setAttribute('aria-pressed',String(source==='originals'));$('show-generated').setAttribute('aria-pressed',String(source==='sheet'));
     setupRange();drawPhoto();
   }
@@ -143,6 +144,14 @@ export function connectTurntable(current){
     catch(err){if(ticket===photoVersion)note(err.message)}
   };
   $('reset-photos').onclick=()=>{++photoVersion;originals=[];sheet=null;source='sample';placements.clear();updatePhoto();note('')};
+  $('try-tee').onclick=async()=>{
+    const ticket=++photoVersion;
+    try{teeImage??=await asImage('./products/cotton-tee.webp');await readyInk;if(ticket!==photoVersion)return;
+      source='tee';const aspect=(ink.height/ink.width)*(teeImage.width/teeImage.height),w=Math.min(.24,.31/aspect),h=w*aspect;
+      placements.set('tee-0',[[.50-w/2,.285],[.50+w/2,.28],[.50+w/2-.006,.28+h],[.50-w/2+.002,.285+h]]);
+      $('photo-finish').value='multiply';updatePhoto();note('Drag the corners to adjust the chest print.');}
+    catch{if(ticket===photoVersion)note('The sample T-shirt photo could not be opened.')}
+  };
   $('show-originals').onclick=()=>{source='originals';updatePhoto()};$('show-generated').onclick=()=>{source='sheet';updatePhoto()};
   function setSheet(im){tileBounds(im.width,im.height,0);sheet=im;source='sheet';clearMaps('sheet-');updatePhoto();note('15 generated views ready. Check the corners and unseen details against your originals.')}
   $('sheet-upload').onchange=async e=>{const file=e.target.files?.[0],ticket=++photoVersion;e.target.value='';if(!file)return;try{const im=await readPhoto(file,3000);if(ticket===photoVersion)setSheet(im)}catch(err){if(ticket===photoVersion)note(err.message)}};
