@@ -1,4 +1,5 @@
 import {timingSafeEqual,createHash} from 'node:crypto';
+import poseGuide from './pose-guide.json' with {type:'json'};
 import {spinPrompt} from './spin-format.js';
 import {jpegReference,providerProblem,registerSpin} from './spin-registration.mjs';
 
@@ -31,7 +32,8 @@ export function studioHandler(env=process.env,fetcher=fetch){
       const params=spin?{model:'gpt-image-2',size:'2400x1440',quality:'medium',prompt:spinPrompt}:{model:'gpt-image-2.5-flare',size:'1024x1024',quality:'medium',background:'transparent'};
       if(spin){
         if(!Array.isArray(body.references)||body.references.length<1||body.references.length>4||!body.references.every(x=>jpegReference(x)))return res.status(400).json({error:'Choose one to four JPEG references.'});
-        params.images=body.references.map(image_url=>({image_url}));
+        params.images=[...body.references,poseGuide].map(image_url=>({image_url}));
+        params.prompt+=' The final input is a camera orientation diagram. Its red face represents the front of the subject in reference one. Match the visible faces in each corresponding cell as the object turns a single revolution. Use only the earlier photos for product appearance. Omit the diagram, its numbers, colours and edges from the output.';
       }else{
         const brief=clean(body.brief,400);if(!brief)return res.status(400).json({error:'Describe the print design in up to 400 characters.'});
         params.prompt='Create a standalone printable graphic on transparent background. Entire motif in frame with clear edges. No garment, product mock-up, shadows or background. Design brief: '+brief;

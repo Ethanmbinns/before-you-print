@@ -1,6 +1,6 @@
 import {angles,tileBounds,spinPrompt} from './spin-format.js';
 import {cssProjection,validCorners,mappedImage} from './placement.js';
-import {getFrame,visibleInk,markAnchor,exportSpin} from './spin-output.js';
+import {getFrame,markAnchor,exportSpin,orderedSheet} from './spin-output.js';
 const $=id=>document.getElementById(id);
 const titles={studio:'Studio 100',shirt:'Classic T-shirt',waterbottle:'Steel flask',avocado:'Cut avocado'};
 function asImage(url){const image=new Image();image.src=url;return image.decode().then(()=>image)}
@@ -24,8 +24,7 @@ export function connectTurntable(current){
   let studio=false,mode='models',model='shirt',home3d=true,scenePromise,scene,sceneTask=0,modelAngle=0,timer,frame=0;
   let originals=[],sheet=null,source='sample',photoVersion=0,inkVersion=0,ink,inkUrl,generatedBusy=false;
   const placements=new Map(), sample=asImage('./products/camera-spin.webp'),initialInk=asImage('./products/tide-club.webp');
-  const slices=new Map(),croppedInk=new Map();
-  let states=null,publicSpins=false,liveSpins=false,canRetry=false;
+  let states=null,observed=null,publicSpins=false,liveSpins=false,canRetry=false;
   const note=text=>{$('turn-status').textContent=text};
   const readyInk=initialInk.then(i=>{if(!ink){ink=i;inkUrl=i.src}});
   const frameCount=()=>source==='originals'?originals.length:source==='tee'?1:angles;
@@ -35,17 +34,12 @@ export function connectTurntable(current){
     $('spin-generate').disabled=generatedBusy||!placements.has('originals-0')||!originals.length;
     $('retry-alignment').hidden=!canRetry||!sheet||!originals.length||!placements.has('originals-0');$('retry-alignment').disabled=generatedBusy;
   }
-  function displayedInk(){
-    const slice=slices.get(key());if(!slice||!ink||(slice[0]===0&&slice[1]===1))return {image:ink,url:inkUrl};
-    const id=slice.join(',');if(!croppedInk.has(id)){const image=visibleInk(ink,slice);croppedInk.set(id,{image,url:image.toDataURL('image/png')})}
-    return croppedInk.get(id);
-  }
   function frameReport(){
     const show=source==='sheet'&&!!states;$('frame-state').hidden=!show;$('alignment-summary').hidden=!show;
     if(!show)return;
     const placed=states.filter(s=>s==='visible').length,hidden=states.filter(s=>s==='hidden').length;
     $('alignment-summary').textContent=placed+' placed · '+hidden+' out of sight · '+(15-placed-hidden)+' to review';
-    $('frame-state').textContent={visible:'Artwork placed. Drag a corner to fine-tune it.',hidden:'The print area is out of sight in this view.',review:'Check this view and place the artwork if the print area is visible.'}[states[frame]];
+    $('frame-state').textContent='Estimated '+observed[frame]+'° · '+{visible:'Artwork placed. Drag a corner to fine-tune it.',hidden:'The print area is out of sight in this view.',review:'Check this view and place the artwork if the print area is visible.'}[states[frame]];
   }
   function stop(){clearInterval(timer);timer=null;$('spin-play').textContent='Play';$('spin-play').setAttribute('aria-pressed','false')}
   function setupRange(){const photo=mode==='photos';$('spin-angle').max=photo?Math.max(0,frameCount()-1):359;$('spin-angle').disabled=photo&&frameCount()<2;$('spin-play').disabled=$('spin-angle').disabled;$('spin-angle').value=photo?frame:modelAngle;
@@ -56,7 +50,7 @@ export function connectTurntable(current){
     $('pin-design').hidden=!!q;
     generationControls();frameReport();
     if(!q||!ink)return;
-    overlay.src=displayedInk().url;overlay.style.mixBlendMode=$('photo-finish').value;overlay.style.transform=cssProjection(q,mat.clientWidth,mat.clientHeight);
+    overlay.src=inkUrl;overlay.style.mixBlendMode=$('photo-finish').value;overlay.style.transform=cssProjection(q,mat.clientWidth,mat.clientHeight);
     [...pins.children].forEach((pin,i)=>{pin.style.left=(100*q[i][0])+'%';pin.style.top=(100*q[i][1])+'%'});
   }
   function movePin(index,x,y){
@@ -122,9 +116,9 @@ export function connectTurntable(current){
     $('turn-subject').textContent=titles[model];$('turn-origin').textContent=model==='shirt'?'Mapped print':'3D model';setupRange();enableScene();
   }
   function route(){
-    studio=location.hash==='#product-studio';
+    studio=['#product-studio','#photo-spin'].includes(location.hash);
     $('product-studio').hidden=!studio;$('workbench').hidden=studio;stop();
-    if(studio){switchMode(mode);window.scrollTo(0,0)}
+    if(studio){switchMode(location.hash==='#photo-spin'?'photos':mode);window.scrollTo(0,0)}
     else {if(home3d)enableScene();if(location.hash==='#assistant')$('assistant').open=true;if(location.hash&&location.hash!=='#product-studio')document.getElementById(location.hash.slice(1))?.scrollIntoView()}
   }
   $('scene-toggle').onclick=()=>{if(home3d)drawing();else{home3d=true;$('scene-toggle').textContent='Fit drawing';$('home-model').hidden=false;enableScene()}};
@@ -146,28 +140,28 @@ export function connectTurntable(current){
   $('shirt-colour').onchange=drawModel;
   $('shirt-export').onclick=()=>{if(scene)download(scene.snapshot(),'shirt-'+$('shirt-side').value+'.png')};
   function setInk(image,url,title,sub){
-    croppedInk.clear();ink=image;inkUrl=url;$('ink-thumb').src=url;$('ink-name').textContent=title;$('ink-sub').textContent=sub;
+    ink=image;inkUrl=url;$('ink-thumb').src=url;$('ink-name').textContent=title;$('ink-sub').textContent=sub;
     if(mode==='photos')positionInk();else drawModel();
   }
   $('use-label').onclick=()=>{inkVersion++;const image=current().art;setInk(image,image.toDataURL('image/png'),'Workbench label','Original artwork')};
   $('ink-upload').onchange=async e=>{const file=e.target.files?.[0],ticket=++inkVersion;e.target.value='';if(!file)return;try{const im=await readPhoto(file,1600);if(ticket===inkVersion)setInk(im,im.toDataURL('image/png'),file.name,'Uploaded design')}catch(err){if(ticket===inkVersion)note(err.message)}};
   function clearMaps(prefix){for(const k of placements.keys())if(k.startsWith(prefix))placements.delete(k)}
   async function placeDesign(){await readyInk;stop();const c=$('turn-photo'),w=.44,h=Math.min(.68,w*(ink.height/ink.width)*(c.width/c.height)),pw=h*(ink.width/ink.height)*(c.height/c.width);
-    if(source==='sheet'&&states)states[frame]='visible';slices.delete(key());
+    if(source==='sheet'&&states)states[frame]='visible';
     placements.set(key(),[[.5-pw/2,.5-h/2],[.5+pw/2,.5-h/2],[.5+pw/2,.5+h/2],[.5-pw/2,.5+h/2]]);positionInk()};
   $('pin-design').onclick=placeDesign;
   $('front-placement').onclick=async()=>{if(!originals.length)return;source='originals';updatePhoto();if(!placements.has(key()))await placeDesign();note('Drag the four corners to the print area. Generate when the front looks right.')};
-  $('clear-pins').onclick=()=>{placements.delete(key());slices.delete(key());if(source==='sheet'&&states)states[frame]='hidden';positionInk()};
+  $('clear-pins').onclick=()=>{placements.delete(key());if(source==='sheet'&&states)states[frame]='hidden';positionInk()};
   $('photo-finish').onchange=positionInk;
-  $('photo-export').onclick=()=>download(mappedImage($('turn-photo'),displayedInk().image,placements.get(key()),$('photo-finish').value).toDataURL('image/png'),'mapped-view-'+(frame+1)+'.png');
+  $('photo-export').onclick=()=>download(mappedImage($('turn-photo'),ink,placements.get(key()),$('photo-finish').value).toDataURL('image/png'),'mapped-view-'+(frame+1)+'.png');
   $('spin-upload').onchange=async e=>{
     const files=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})),ticket=++photoVersion;e.target.value='';
     if(!files.length)return;if(files.length>15){note('Choose up to 15 photos.');return}
     try{note('Opening photos on this device…');const images=[];for(const f of files){if(ticket!==photoVersion)return;images.push(await readPhoto(f,1400))}
-      if(ticket!==photoVersion)return;originals=images;sheet=null;states=null;slices.clear();canRetry=false;source='originals';placements.clear();updatePhoto();if(liveSpins)$('ai-spin-tools').open=true;note(files.length+' original '+(files.length===1?'photo':'photos')+' ready.');}
+      if(ticket!==photoVersion)return;originals=images;sheet=null;states=null;observed=null;canRetry=false;source='originals';placements.clear();updatePhoto();if(liveSpins)$('ai-spin-tools').open=true;note(files.length+' original '+(files.length===1?'photo':'photos')+' ready.');}
     catch(err){if(ticket===photoVersion)note(err.message)}
   };
-  $('reset-photos').onclick=()=>{++photoVersion;originals=[];sheet=null;states=null;slices.clear();canRetry=false;source='sample';placements.clear();updatePhoto();note('')};
+  $('reset-photos').onclick=()=>{++photoVersion;originals=[];sheet=null;states=null;observed=null;canRetry=false;source='sample';placements.clear();updatePhoto();note('')};
   $('try-tee').onclick=async()=>{
     const ticket=++photoVersion;
     try{teeImage??=await asImage('./products/cotton-tee.webp');await readyInk;if(ticket!==photoVersion)return;
@@ -177,13 +171,13 @@ export function connectTurntable(current){
     catch{if(ticket===photoVersion)note('The sample T-shirt photo could not be opened.')}
   };
   $('show-originals').onclick=()=>{source='originals';updatePhoto()};$('show-generated').onclick=()=>{source='sheet';updatePhoto()};
-  function setSheet(im){tileBounds(im.width,im.height,0);sheet=im;states=null;canRetry=false;slices.clear();source='sheet';clearMaps('sheet-');updatePhoto();note('15 generated views ready. Check the corners and unseen details against your originals.')}
+  function setSheet(im){tileBounds(im.width,im.height,0);sheet=im;states=null;observed=null;canRetry=false;source='sheet';clearMaps('sheet-');updatePhoto();note('15 generated views ready. Check the corners and unseen details against your originals.')}
   $('sheet-upload').onchange=async e=>{const file=e.target.files?.[0],ticket=++photoVersion;e.target.value='';if(!file)return;try{const im=await readPhoto(file,3000);if(ticket===photoVersion)setSheet(im)}catch(err){if(ticket===photoVersion)note(err.message)}};
   async function saveViews(format){
     const image=source==='sample'?sampleImage:sheet;if(!image)return;
-    await readyInk;const points=new Map(placements),parts=new Map(slices),prefix=source+'-';
+    await readyInk;const points=new Map(placements),prefix=source+'-';
     const buttons=[$('save-sheet'),$('save-frames')];buttons.forEach(b=>b.disabled=true);
-    try{const blob=await exportSpin(image,i=>({corners:points.get(prefix+i),slice:parts.get(prefix+i)}),ink,$('photo-finish').value,format);
+    try{const blob=await exportSpin(image,i=>points.get(prefix+i),ink,$('photo-finish').value,format,source==='sheet'?observed:null);
       const url=URL.createObjectURL(blob);download(url,'turntable-15-views.'+(format==='zip'?'zip':'png'));setTimeout(()=>URL.revokeObjectURL(url),60000);
     }catch{note('The export could not finish. Your views are still available.')}finally{buttons.forEach(b=>b.disabled=false)}
   }
@@ -214,12 +208,14 @@ export function connectTurntable(current){
       const data=await requestJSON({operation:'align-turntable',anchor,views},code);if(ticket!==photoVersion)return;
       if(front!==placements.get('originals-0'))throw Error('The front placement changed. Retry alignment to use the new position.');
       if(!Array.isArray(data.frames)||data.frames.length!==15)throw Error('Alignment was incomplete. Retry alignment only.');
-      states=data.frames.map(f=>f.visibility);
-      data.frames.forEach((f,i)=>{
-        const k='sheet-'+i;
-        if(placements.get(k)!==before.get(k)){states[i]=placements.has(k)?'visible':'hidden';return}
-        placements.delete(k);slices.delete(k);
-        if(f.visibility==='visible'){placements.set(k,f.corners);slices.set(k,f.slice)}
+      const edits=new Map(placements);
+      const order=data.frames.map((_,i)=>i).sort((a,b)=>data.frames[a].angle-data.frames[b].angle);
+      sheet=orderedSheet(sheet,order);observed=order.map(i=>data.frames[i].angle);
+      states=order.map(i=>data.frames[i].visibility);clearMaps('sheet-');
+      order.forEach((original,i)=>{
+        const k='sheet-'+i,previous='sheet-'+original,f=data.frames[original];
+        if(edits.get(previous)!==before.get(previous)){const updated=edits.get(previous);states[i]=updated?'visible':'hidden';if(updated)placements.set(k,updated);return}
+        if(f.visibility==='visible')placements.set(k,f.corners);
       });
       source='sheet';canRetry=false;updatePhoto();note('15 views ready. Review the placement, then download the sheet or all 15 PNGs.');
     }catch(err){if(ticket===photoVersion)note(err.message)}finally{generatedBusy=false;generationControls()}

@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {checkRegistration} from '../src/spin-registration.mjs';
 import {studioHandler} from '../src/openai-studio.mjs';
-const records=()=>Array.from({length:15},(_,index)=>({index,visibility:index<4?'visible':'hidden',corners:index<4?[320,280,620,260,600,500,330,520]:[],left:index===3?240:0,right:1000}));
-test('tracks frames by index, carries partial art and omits reverse surfaces',()=>{
+const records=()=>Array.from({length:15},(_,index)=>({index,visibility:index<4?'visible':'hidden',corners:index<4?[320,280,620,260,600,500,330,520]:[],angle:index*24}));
+test('tracks observed angles by index and omits uncertain or reverse surfaces',()=>{
   const frames=checkRegistration(records().reverse());
-  assert.deepEqual(frames[3].slice,[.24,1]);assert.deepEqual(frames[7],{visibility:'hidden'});
+  assert.equal(frames[3].angle,72);assert.deepEqual(frames[7],{visibility:'hidden',angle:168});
   assert.deepEqual(frames[0].corners[0],[.32,.28]);assert.throws(()=>checkRegistration(records().slice(0,14)));
   const collapsed=records();collapsed[2].corners.fill(101);assert.equal(checkRegistration(collapsed)[2].visibility,'review');
   collapsed[2].index=1;assert.throws(()=>checkRegistration(collapsed));
@@ -24,5 +24,5 @@ test('public visitors can align a sheet, with no access to the private studio or
     assert.match(url,/\/responses$/);const data=JSON.parse(r.body);assert.equal(data.store,false);
     assert.equal(data.input[0].content.filter(c=>c.type==='input_image').length,16);
     return Response.json({output:[{content:[{type:'output_text',text:JSON.stringify({frames:records()})}]}]});
-  });assert.equal(response.code,200);assert.equal(response.body.frames.length,15);
+  });assert.equal(response.code,200);assert.equal(response.body.frames.length,15);assert.equal(response.body.frames[5].angle,0);assert.equal(response.body.frames[0].angle,96);
 });

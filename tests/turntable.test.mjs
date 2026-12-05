@@ -28,7 +28,7 @@ test('one edit carries selected photo references and the exact fifteen-angle ins
   const refs=['data:image/jpeg;base64,/9j/YQ=='];
   const result=await post({operation:'turntable',references:refs},async(url,options)=>{
     assert.equal(url,'https://api.openai.com/v1/images/edits');
-    const b=JSON.parse(options.body);assert.deepEqual(b.images,[{image_url:refs[0]}]);assert.equal(b.prompt,spinPrompt);assert.equal(b.size,'2400x1440');assert.equal(b.n,1);
+    const b=JSON.parse(options.body);assert.deepEqual(b.images.slice(0,-1),[{image_url:refs[0]}]);assert.match(b.images.at(-1).image_url,/^data:image\/png;base64,/);assert.ok(b.prompt.startsWith(spinPrompt));assert.equal(b.size,'2400x1440');assert.equal(b.n,1);
     return Response.json({data:[{b64_json:'dGVzdA=='}]});
   });
   assert.equal(result.code,200);
